@@ -1,6 +1,15 @@
 import type { FeatureCollection, Geometry } from 'geojson'
 
-export type UnitProps = { unit_id: string; name: string; level: 'county' | 'constituency' | 'ward'; parent_id: string }
+export type UnitProps = {
+  unit_id: string
+  name: string
+  level: 'county' | 'constituency' | 'ward'
+  parent_id: string
+  code?: string // Mapor 3-letter code
+  iso_code?: string // ISO 3166-2:KE, counties only
+  lx?: number // label point (inside the polygon)
+  ly?: number
+}
 export type UnitCollection = FeatureCollection<Geometry, UnitProps>
 
 export type User = { user_id: string; email: string; display_name: string }
@@ -34,3 +43,6 @@ export type Assignment = {
 
 export type SaveState = 'idle' | 'saving' | 'saved' | 'delayed' | 'failed'
 export type Mode = 'select' | 'paint'
+
+/** One searchable place, from /geography/index. */
+export type PlaceEntry = { id: string; name: string; level: UnitProps['level']; parent_id: string; code: string; iso_code: string }

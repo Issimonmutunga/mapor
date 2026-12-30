@@ -119,6 +119,25 @@ button:disabled { opacity: 0.4; cursor: default; }
 .selection { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; width: 100%; }
 .sel-count { font: 600 12px var(--label); letter-spacing: 0.1em; text-transform: uppercase; margin-right: auto; }
 
+/* ---- place search (embedding autocomplete) --------------------------- */
+.searchbox { flex: none; position: static; }
+.search-toggle { width: 32px; height: 32px; display: grid; place-items: center; color: var(--ink); }
+.search-field { display: none; }
+.searchbox.expanded .search-field {
+  display: block; position: absolute; z-index: 30; left: 56px; right: 12px; top: 8px;
+}
+.search-field input { height: 40px; padding: 0 12px; background: var(--panel); border-color: rgba(42, 36, 30, 0.25); font-size: 15px; }
+.search-results {
+  position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 31; list-style: none; margin: 0; padding: 4px 0;
+  background: var(--panel); border: 1px solid var(--line); box-shadow: 0 12px 32px rgba(60, 44, 32, 0.14); max-height: 60vh; overflow-y: auto;
+}
+.search-results li { display: flex; align-items: center; gap: 12px; padding: 8px 12px; cursor: pointer; }
+.search-results li[aria-selected='true'] { background: rgba(42, 36, 30, 0.07); }
+.search-results .code { flex: none; width: 3.4em; font: 600 11px var(--label); letter-spacing: 0.1em; color: var(--muted); }
+.search-results .what { display: grid; font-weight: 500; line-height: 1.25; }
+.search-results small { color: var(--muted); font-size: 12px; font-weight: 400; }
+.search-results .none { color: var(--muted); cursor: default; }
+
 /* ---- side pane: summary, classes, palette, boundaries ----------------- */
 .stage { grid-row: 3; }
 .toolbar { grid-row: 4; }
@@ -258,6 +277,11 @@ input:focus, textarea:focus { outline: none; border-color: var(--ink); }
   .topbar { display: grid; grid-template-columns: subgrid; padding: 0; border-bottom: 0; grid-row: 1; }
   .burger { grid-column: 1; justify-self: center; }
   .tabs { grid-column: 3; justify-content: center; gap: 44px; padding: 0 24px; mask-image: none; }
+  .searchbox { grid-column: 2; align-self: center; padding: 0 20px 0 28px; position: relative; }
+  .search-toggle { display: none; }
+  .search-field, .searchbox.expanded .search-field { display: block; position: relative; left: auto; right: auto; top: auto; }
+  .search-field input { height: 36px; font-size: 14px; background: rgba(255, 250, 247, 0.7); }
+  .search-results { min-width: 340px; }
   .tab { line-height: 72px; }
   .tab.on::after { bottom: 20px; }
   .save { grid-column: 4 / 6; justify-self: end; padding-right: 30px; }

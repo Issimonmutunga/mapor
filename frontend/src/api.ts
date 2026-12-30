@@ -1,4 +1,4 @@
-import type { Assignment, MapClass, Project, UnitCollection, User } from './types'
+import type { Assignment, MapClass, PlaceEntry, Project, UnitCollection, User } from './types'
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
@@ -46,6 +46,7 @@ export const api = {
   counties: () => request<UnitCollection>('/geography/counties'),
   constituencies: () => request<UnitCollection>('/geography/constituencies'),
   outline: () => request<UnitCollection>('/geography/outline'),
+  placeIndex: () => request<PlaceEntry[]>('/geography/index'),
   wards: (constituencyId: string) => request<UnitCollection>(`/geography/wards?constituency_id=${encodeURIComponent(constituencyId)}`),
 
   projects: () => request<Project[]>('/projects'),

@@ -44,6 +44,17 @@ Tests: `cd backend; .venv\Scripts\python -m pytest`
 - **Geometry** is never stored in Sheets: static GeoJSON in `backend/data/geo`, assignments store unit IDs.
   See `backend/data/geo/PROVENANCE.md` after running the fetch script. Check licensing before commercial use.
 
+## Place codes and search
+
+- **Counties** carry their official ISO 3166-2:KE code (`KE-01` Baringo … `KE-47` West Pokot, alphabetical).
+- **Letter codes**: no standard letter codes exist for Kenyan counties, constituencies or wards, so
+  `scripts/fetch_geodata.py` generates 3-letter codes (first letter + following consonants; direction
+  or numeral suffix for names like "Embakasi North" → `EMN`). Well-known forms are kept: `NRB`, `MSA`,
+  `KSM`, `NKR`. Counties and constituencies are unique nationally; wards are unique within their
+  constituency. These codes are Mapor's own, not an official standard.
+- **Search** (top bar, or press `/`): place names are embedded as character n-gram vectors and ranked
+  by cosine similarity, so typos and partial names still match. Codes match exactly. Runs in the browser.
+
 ## Not built yet
 
 Wallet, credits, M-Pesa and paid analytics (Phase 3); vector tiles; freehand polygon tool; backups job.

@@ -2,13 +2,14 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { api, ApiError, type AssignmentResult } from './api'
 import { Login } from './components/Login'
 import { MapView, type MapHandle } from './components/MapView'
-import { ClassSheet, ProjectDrawer, SearchSheet } from './components/Sheets'
+import { ClassSheet, ProjectDrawer } from './components/Sheets'
+import { SearchBox } from './components/SearchBox'
 import { DEFAULT_BOUNDARY, SidePanel, type BoundaryStyle } from './components/SidePanel'
-import { KENYA_BBOX } from './geo'
+import { KENYA_BBOX, collectionBBox } from './geo'
 import { SyncQueue, loadPending, newOperationId } from './sync'
-import type { MapClass, Mode, Project, SaveState, UnitCollection, User } from './types'
+import type { MapClass, Mode, PlaceEntry, Project, SaveState, UnitCollection, User } from './types'
 
-type SheetName = 'classes' | 'new-class' | 'projects' | 'search' | null
+type SheetName = 'classes' | 'new-class' | 'projects' | null
 const LAST_PROJECT = 'mapor.project'
 const LAST_PLACE = 'mapor.constituency'
 const DEFAULT_PLACE = 'kasarani'
@@ -54,6 +55,9 @@ function Workspace({ user, onLogout }: { user: User; onLogout(): void }) {
   const [place, setPlace] = useState<string | null>(null)
   const [wards, setWards] = useState<UnitCollection | null>(null)
   const wardCache = useRef(new Map<string, UnitCollection>())
+  const [places, setPlaces] = useState<PlaceEntry[] | null>(null)
+  const [pendingWard, setPendingWard] = useState<string | null>(null)
+  useEffect(() => { api.placeIndex().then(setPlaces).catch(() => setPlaces([])) }, [])
 
   // ---- project data -------------------------------------------------
   const [projects, setProjects] = useState<Project[]>([])
@@ -302,6 +306,27 @@ function Workspace({ user, onLogout }: { user: User; onLogout(): void }) {
     setSelected(new Set())
   }
 
+  /** Jump to a searched place: counties zoom to fit, constituencies open, wards open and get selected. */
+  const pickPlace = (p: PlaceEntry) => {
+    if (p.level === 'county') {
+      const f = counties?.features.find((x) => x.properties.unit_id === p.id)
+      if (f) mapRef.current?.fit(collectionBBox({ type: 'FeatureCollection', features: [f] }))
+    } else if (p.level === 'constituency') {
+      setPlace(p.id)
+    } else {
+      setPlace(p.parent_id)
+      setPendingWard(p.id)
+    }
+  }
+
+  // Select a searched ward once its constituency's wards have loaded.
+  useEffect(() => {
+    if (!pendingWard || !wards?.features.some((f) => f.properties.unit_id === pendingWard)) return
+    setMode('select')
+    setSelected(new Set([pendingWard]))
+    setPendingWard(null)
+  }, [wards, pendingWard])
+
   const switchProject = (p: Project) => { setSheet(null); if (p.project_id !== project?.project_id) setProject(p) }
 
   // ---- render -------------------------------------------------------
@@ -312,12 +337,12 @@ function Workspace({ user, onLogout }: { user: User; onLogout(): void }) {
 
       <header className="topbar">
         <button className="burger" aria-label="Projects and settings" onClick={() => setSheet('projects')}><span /><span /></button>
+        <SearchBox places={places} onPick={pickPlace} />
         <nav className="tabs" aria-label="Places">
           <button className="tab" onClick={() => mapRef.current?.fit(KENYA_BBOX)}>Kenya</button>
           {siblings.map((s) => (
             <button key={s.unit_id} className={`tab ${s.unit_id === place ? 'on' : ''}`} aria-current={s.unit_id === place} onClick={() => setPlace(s.unit_id)}>{s.name}</button>
           ))}
-          <button className="tab" onClick={() => setSheet('search')} disabled={!constituencies}>More</button>
         </nav>
         <button className={`save save-${saveState}`} onClick={() => saveState === 'failed' || saveState === 'delayed' ? queue.current?.retry() : undefined} title={pendingCount ? `${pendingCount} change(s) not yet saved` : undefined}>
           <i />{SAVE_LABEL[saveState]}
@@ -445,9 +470,6 @@ function Workspace({ user, onLogout }: { user: User; onLogout(): void }) {
             if (activeClass === id) setActiveClass(null)
           }}
         />
-      )}
-      {sheet === 'search' && counties && constituencies && (
-        <SearchSheet counties={counties} constituencies={constituencies} onClose={() => setSheet(null)} onPick={(id) => { setPlace(id); setSheet(null) }} />
       )}
     </div>
   )

@@ -59,3 +59,14 @@ def sources():
 def outline():
     """National outline; public so the sign-in page can show the relief map."""
     return _geojson("kenya.geojson")
+
+
+@router.get("/index")
+def index():
+    """Compact list of every place (no geometry) for client-side search."""
+    cat = _need_data()
+    return [
+        {"id": uid, "name": u["name"], "level": u["level"], "parent_id": u.get("parent_id", ""),
+         "code": u.get("code", ""), "iso_code": u.get("iso_code", "")}
+        for uid, u in cat.units.items()
+    ]

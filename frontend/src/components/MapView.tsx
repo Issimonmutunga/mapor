@@ -1,5 +1,5 @@
 import * as maplibregl from 'maplibre-gl'
-import type { GeoJSONSource, Map as MLMap, MapMouseEvent, MapTouchEvent } from 'maplibre-gl'
+import type { GeoJSONSource, Map as MLMap, MapMouseEvent, MapTouchEvent, SymbolLayerSpecification } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { KENYA_BBOX, collectionBBox, type BBox } from '../geo'
@@ -9,6 +9,32 @@ import type { BoundaryStyle } from './SidePanel'
 const BG = '#fbf4f1'
 const DEM = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'
 const EMPTY: UnitCollection = { type: 'FeatureCollection', features: [] }
+const GLYPHS = 'https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf'
+const LABEL_FONT = ['Open Sans Semibold']
+
+/** Points at each polygon's precomputed label position, carrying its code and name. */
+function labelPoints(fc: UnitCollection | null): GeoJSON.FeatureCollection<GeoJSON.Point> {
+  return {
+    type: 'FeatureCollection',
+    features: (fc?.features ?? [])
+      .filter((f) => f.properties.lx != null && f.properties.code)
+      .map((f) => ({
+        type: 'Feature',
+        geometry: { type: 'Point', coordinates: [f.properties.lx!, f.properties.ly!] },
+        properties: { unit_id: f.properties.unit_id, code: f.properties.code, name: f.properties.name },
+      })),
+  }
+}
+
+const labelLayout = (size: number): SymbolLayerSpecification['layout'] => ({
+  'text-field': ['get', 'code'],
+  'text-font': LABEL_FONT,
+  'text-size': size,
+  'text-letter-spacing': 0.08,
+  'text-allow-overlap': false,
+  'text-padding': 2,
+})
+const labelPaint = { 'text-color': '#2a241e', 'text-halo-color': '#fbf4f1', 'text-halo-width': 1.6, 'text-halo-blur': 0.4 }
 
 export type MapHandle = { zoomIn(): void; zoomOut(): void; fit(box: BBox | null): void }
 
@@ -53,6 +79,7 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(props, ref)
       pitchWithRotate: false,
       style: {
         version: 8,
+        glyphs: GLYPHS,
         sources: {
           osm: {
             type: 'raster',
@@ -68,6 +95,9 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(props, ref)
           counties: { type: 'geojson', data: EMPTY, promoteId: 'unit_id' },
           constituencies: { type: 'geojson', data: EMPTY, promoteId: 'unit_id' },
           wards: { type: 'geojson', data: EMPTY, promoteId: 'unit_id' },
+          'county-labels': { type: 'geojson', data: EMPTY },
+          'constituency-labels': { type: 'geojson', data: EMPTY },
+          'ward-labels': { type: 'geojson', data: EMPTY },
         },
         layers: [
           { id: 'bg', type: 'background', paint: { 'background-color': BG } },
@@ -103,6 +133,14 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(props, ref)
             filter: ['==', ['get', 'unit_id'], ''],
             paint: { 'line-color': '#2a241e', 'line-opacity': 0.9, 'line-width': 2.2 },
           },
+          // Short codes inside polygons: counties when zoomed out, constituencies in between,
+          // wards of the current constituency up close. Hover still shows the full name.
+          { id: 'county-label', type: 'symbol', source: 'county-labels', maxzoom: 8, layout: labelLayout(13), paint: labelPaint },
+          {
+            id: 'constituency-label', type: 'symbol', source: 'constituency-labels', minzoom: 7.5,
+            filter: ['!=', ['get', 'unit_id'], ''], layout: labelLayout(11.5), paint: { ...labelPaint, 'text-color': '#4a3f34' },
+          },
+          { id: 'ward-label', type: 'symbol', source: 'ward-labels', minzoom: 9.5, layout: labelLayout(11), paint: labelPaint },
           {
             id: 'ward-selected', type: 'line', source: 'wards',
             filter: ['==', ['get', 'unit_id'], ''],
@@ -208,6 +246,9 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(props, ref)
     ;(m.getSource('counties') as GeoJSONSource).setData(p.counties ?? EMPTY)
     ;(m.getSource('constituencies') as GeoJSONSource).setData(p.constituencies ?? EMPTY)
     ;(m.getSource('wards') as GeoJSONSource).setData(p.wards ?? EMPTY)
+    ;(m.getSource('county-labels') as GeoJSONSource).setData(labelPoints(p.counties))
+    ;(m.getSource('constituency-labels') as GeoJSONSource).setData(labelPoints(p.constituencies))
+    ;(m.getSource('ward-labels') as GeoJSONSource).setData(labelPoints(p.wards))
   }
 
   const prevData = useRef<unknown[]>([])
@@ -251,6 +292,8 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(props, ref)
     m.setPaintProperty('constituency-current', 'line-width', width === 0 ? 0 : width + 0.8)
     m.setPaintProperty('constituency-current', 'line-color', colour)
     m.setFilter('constituency-current', ['==', ['get', 'unit_id'], props.currentConstituency ?? ''])
+    // The current constituency shows its wards' codes instead of its own.
+    m.setFilter('constituency-label', ['!=', ['get', 'unit_id'], props.currentConstituency ?? ''])
   }, [props.boundary, props.currentConstituency, loaded])
 
   useEffect(() => {

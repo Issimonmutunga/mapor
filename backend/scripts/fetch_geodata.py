@@ -29,7 +29,7 @@ from pathlib import Path
 
 import requests
 from shapely.geometry import mapping, shape
-from shapely.ops import unary_union
+from shapely.ops import polylabel, unary_union
 from shapely.strtree import STRtree
 
 OUT = Path(__file__).resolve().parent.parent / "data" / "geo"
@@ -83,6 +83,104 @@ def write_outline(out: Path) -> None:
     fc = {"type": "FeatureCollection", "features": [
         {"type": "Feature", "geometry": mapping(union), "properties": {"unit_id": "ke", "name": "Kenya", "level": "country"}}]}
     (out / "kenya.geojson").write_text(json.dumps(fc), encoding="utf-8")
+
+
+# ---- short codes and label points ------------------------------------------
+# ISO 3166-2:KE numbers the 47 counties KE-01..KE-47 in alphabetical order. There is no
+# standard letter code for counties, constituencies or wards, so Mapor generates 3-letter
+# codes the common way (first letter + following consonants), keeping well-known forms.
+KNOWN_CODES = {"Nairobi": "NRB", "Mombasa": "MSA", "Kisumu": "KSM", "Nakuru": "NKR"}
+DIRECTIONS = {"north": "N", "south": "S", "east": "E", "west": "W", "central": "C"}
+ROMAN_DIGITS = {"i": "1", "ii": "2", "iii": "3", "iv": "4", "v": "5", "vi": "6", "vii": "7", "viii": "8", "ix": "9", "x": "X"}
+VOWELS = set("AEIOU")
+
+
+def code_candidates(name: str):
+    words = [w for w in re.split(r"[^A-Za-z0-9]+", name) if w]
+    if not words:
+        yield "XXX"
+        return
+    letters = re.sub(r"[^A-Z]", "", words[0].upper()) or "X"
+    tail = ""
+    if len(words) > 1:
+        last = words[-1].lower()
+        tail = DIRECTIONS.get(last) or ROMAN_DIGITS.get(last) or (last[0].upper() if last.isalpha() else last[-1])
+    first, rest = letters[0], letters[1:]
+    consonants = [c for c in rest if c not in VOWELS]
+    ordered = list(dict.fromkeys(consonants + list(rest)))  # consonants first, then any letter
+    if tail:
+        for c in ordered:
+            yield first + c + tail
+        for c in ordered:
+            for d in ordered:
+                yield first + c + d
+    else:
+        for i, c in enumerate(ordered):
+            for d in ordered[i + 1:]:
+                yield first + c + d
+        for c in ordered:
+            yield first + c + c
+    for c in "ABCDEFGHIJKLMNOPQRSTUVWXYZ":
+        for d in "ABCDEFGHIJKLMNOPQRSTUVWXYZ":
+            yield first + c + d
+
+
+def make_code(name: str, taken: set[str]) -> str:
+    if name in KNOWN_CODES and KNOWN_CODES[name] not in taken:
+        taken.add(KNOWN_CODES[name])
+        return KNOWN_CODES[name]
+    for cand in code_candidates(name):
+        if cand not in taken and cand not in KNOWN_CODES.values():
+            taken.add(cand)
+            return cand
+    raise RuntimeError(f"no code for {name}")
+
+
+def label_point(geom) -> tuple[float, float]:
+    """Pole of inaccessibility of the largest part: always inside the polygon."""
+    part = max(getattr(geom, "geoms", [geom]), key=lambda g: g.area)
+    pt = polylabel(part, tolerance=0.0005)
+    return round(pt.x, 5), round(pt.y, 5)
+
+
+def enrich(out: Path) -> None:
+    """Add short codes, ISO county codes and label points to the built files."""
+    cat_path = out / "catalogue.json"
+    cat = json.loads(cat_path.read_text(encoding="utf-8"))
+    units = cat["units"]
+
+    def update(path: Path, codes: dict[str, str]) -> None:
+        fc = json.loads(path.read_text(encoding="utf-8"))
+        for f in fc["features"]:
+            uid = f["properties"]["unit_id"]
+            lx, ly = label_point(shape(f["geometry"]))
+            f["properties"].update(code=codes[uid], lx=lx, ly=ly)
+            units[uid]["code"] = codes[uid]
+            if "iso_code" in units[uid]:
+                f["properties"]["iso_code"] = units[uid]["iso_code"]
+        path.write_text(json.dumps(fc), encoding="utf-8")
+
+    counties = sorted((u for u in units.items() if u[1]["level"] == "county"), key=lambda kv: kv[1]["name"].lower())
+    for i, (uid, u) in enumerate(counties, start=1):
+        u["iso_code"] = f"KE-{i:02d}"
+    taken: set[str] = set()
+    county_codes = {uid: make_code(u["name"], taken) for uid, u in counties}
+    update(out / "counties.geojson", county_codes)
+
+    taken = set()
+    cons = sorted((u for u in units.items() if u[1]["level"] == "constituency"), key=lambda kv: kv[1]["name"].lower())
+    cons_codes = {uid: make_code(u["name"], taken) for uid, u in cons}
+    update(out / "constituencies.geojson", cons_codes)
+
+    for path in sorted((out / "wards").glob("*.geojson")):
+        taken = set()  # ward codes are unique within their constituency
+        ids = [f["properties"]["unit_id"] for f in json.loads(path.read_text(encoding="utf-8"))["features"]]
+        ward_codes = {uid: make_code(units[uid]["name"], taken) for uid in sorted(ids, key=lambda x: units[x]["name"].lower())}
+        update(path, ward_codes)
+
+    cat["codes_note"] = ("iso_code: ISO 3166-2:KE (counties only). code: Mapor 3-letter code, not an official "
+                         "standard; counties and constituencies unique nationally, wards unique within constituency.")
+    cat_path.write_text(json.dumps(cat, indent=1), encoding="utf-8")
 
 
 def main() -> int:
@@ -173,6 +271,7 @@ def main() -> int:
         (OUT / "wards" / f"{parent}.geojson").write_text(json.dumps(fc(fs)), encoding="utf-8")
     write_outline(OUT)
     (OUT / "catalogue.json").write_text(json.dumps({"units": units, "sources": sources}, indent=1), encoding="utf-8")
+    enrich(OUT)
 
     lines = [f"# Geographic data provenance\n\nBuilt {date.today().isoformat()} by scripts/fetch_geodata.py\n"]
     for s in sources:

@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { api } from '../api'
 import { PALETTES, isHex } from '../palettes'
-import type { MapClass, Project, UnitCollection, User } from '../types'
+import type { MapClass, Project, User } from '../types'
 
 export function Sheet({ title, onClose, children, side = 'bottom' }: { title: string; onClose(): void; children: ReactNode; side?: 'bottom' | 'left' }) {
   return (
@@ -188,31 +188,6 @@ export function ProjectDrawer(props: {
         <span>{props.user.email}</span>
         <button className="link" onClick={props.onLogout}>Sign out</button>
       </div>
-    </Sheet>
-  )
-}
-
-// ---- search -----------------------------------------------------------
-export function SearchSheet({ counties, constituencies, onPick, onClose }: { counties: UnitCollection; constituencies: UnitCollection; onPick(id: string): void; onClose(): void }) {
-  const [q, setQ] = useState('')
-  const countyName = new Map(counties.features.map((f) => [f.properties.unit_id, f.properties.name]))
-  const term = q.trim().toLowerCase()
-  const hits = constituencies.features
-    .map((f) => f.properties)
-    .filter((p) => !term || p.name.toLowerCase().includes(term) || (countyName.get(p.parent_id) ?? '').toLowerCase().includes(term))
-    .sort((a, b) => a.name.localeCompare(b.name))
-    .slice(0, 60)
-  return (
-    <Sheet title="Find a constituency" onClose={onClose}>
-      <input className="search" autoFocus value={q} placeholder="Constituency or county" onChange={(e) => setQ(e.target.value)} />
-      <ul className="search-list">
-        {hits.map((p) => (
-          <li key={p.unit_id}>
-            <button onClick={() => onPick(p.unit_id)}>{p.name}<small>{countyName.get(p.parent_id)} County</small></button>
-          </li>
-        ))}
-        {!hits.length && <li className="muted">No matches</li>}
-      </ul>
     </Sheet>
   )
 }
