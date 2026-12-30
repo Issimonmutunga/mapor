@@ -17,6 +17,7 @@ declare global {
 export function Login({ config, onLogin }: { config: { google_client_id: string; dev_login: boolean }; onLogin(u: User): void }) {
   const [theme, setTheme] = useTheme()
   const button = useRef<HTMLDivElement>(null)
+  const [gsiReady, setGsiReady] = useState(false)
   const [email, setEmail] = useState('')
   const [error, setError] = useState('')
   const [outline, setOutline] = useState<UnitCollection | null>(null)
@@ -44,11 +45,24 @@ export function Login({ config, onLogin }: { config: { google_client_id: string;
           }
         },
       })
-      if (button.current) window.google?.accounts.id.renderButton(button.current, { theme: 'outline', size: 'large', shape: 'rectangular', text: 'continue_with' })
+      setGsiReady(true)
     }
     document.head.appendChild(script)
     return () => script.remove()
   }, [config.google_client_id])
+
+  // Google's button can't be restyled freely; pick its closest look to Mapor and redraw it when the theme changes:
+  // square corners like the rest of the UI, black on the dark theme, outlined on the light one, as wide as the email row.
+  useEffect(() => {
+    const el = button.current
+    if (!gsiReady || !el) return
+    el.replaceChildren()
+    window.google?.accounts.id.renderButton(el, {
+      theme: theme === 'dark' ? 'filled_black' : 'outline',
+      size: 'large', shape: 'rectangular', text: 'continue_with', logo_alignment: 'left',
+      width: Math.min(400, Math.max(240, Math.round(el.parentElement?.clientWidth ?? 320))),
+    })
+  }, [gsiReady, theme])
 
   const stops = RELIEF[theme]
   const top = stops[stops.length - 1][0]
