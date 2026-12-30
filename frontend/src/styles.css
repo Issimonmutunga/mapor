@@ -149,10 +149,12 @@ button:disabled { opacity: 0.4; cursor: default; }
 .dot.lg { width: 18px; height: 18px; border-radius: 3px; }
 .dot.hollow { border: 1px solid var(--muted); }
 
-.zoom { position: absolute; right: 12px; bottom: 34px; z-index: 2; display: grid; border: 1px solid var(--line); background: rgba(var(--panel-rgb), 0.9); }
+.zoom { position: absolute; right: 12px; bottom: 44px; z-index: 2; display: grid; border: 1px solid var(--line); background: rgba(var(--panel-rgb), 0.9); }
 .zoom button { width: 30px; height: 30px; font-size: 17px; line-height: 1; color: var(--ink); }
 .zoom button + button { border-top: 1px solid var(--line); }
 .zoom button:hover { color: var(--accent); }
+/* Credits button sits centred under the zoom pair (zoom: 32px wide at right 12px, so its centre is 28px in). */
+.stage .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib.maplibregl-compact { margin: 0 17px 10px 0; }
 /* Phones pinch to zoom; the buttons only take room there. */
 @media (max-width: 959px) and (pointer: coarse) { .zoom { display: none; } }
 
