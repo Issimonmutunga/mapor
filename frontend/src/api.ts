@@ -36,6 +36,29 @@ export type AssignmentResult = {
   removed: string[]
 }
 
+/**
+ * Wait until the backend answers. The free Render host sleeps when idle and takes up to a
+ * minute to start; meanwhile the proxy returns errors, so keep asking /health.
+ */
+export async function waitForServer(onSlow: () => void, timeoutMs = 120_000): Promise<boolean> {
+  const start = Date.now()
+  const slow = window.setTimeout(onSlow, 2500)
+  try {
+    while (Date.now() - start < timeoutMs) {
+      try {
+        const res = await fetch('/api/health', { cache: 'no-store' })
+        if (res.ok) return true
+      } catch {
+        /* still waking */
+      }
+      await new Promise((r) => window.setTimeout(r, 3000))
+    }
+    return false
+  } finally {
+    window.clearTimeout(slow)
+  }
+}
+
 export const api = {
   authConfig: () => request<{ google_client_id: string; dev_login: boolean }>('/auth/config'),
   me: () => request<User>('/auth/me'),

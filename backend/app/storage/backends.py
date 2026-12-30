@@ -67,10 +67,13 @@ class SheetsBackend:
     formula inside Sheets. Each call below is one API request regardless of row count.
     """
 
-    def __init__(self, spreadsheet_id: str, service_account_file: str):
+    def __init__(self, spreadsheet_id: str, service_account_file: str = "", service_account_json: str = ""):
         import gspread  # imported lazily so the dev setup does not need credentials
 
-        client = gspread.service_account(filename=service_account_file)
+        if service_account_json:
+            client = gspread.service_account_from_dict(json.loads(service_account_json))
+        else:
+            client = gspread.service_account(filename=service_account_file)
         self.sheet = client.open_by_key(spreadsheet_id)
         existing = {ws.title: ws for ws in self.sheet.worksheets()}
         self.ws = {}

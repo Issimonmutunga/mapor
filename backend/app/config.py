@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     json_path: Path = BACKEND_DIR / "data" / "dev_store.json"
     sheets_spreadsheet_id: str = ""
     google_service_account_file: str = ""
+    # Alternative for hosts without secret files: the service-account key JSON itself.
+    google_service_account_json: str = ""
 
     # Google Sign-In (OAuth client ID of the web app). Empty disables Google login.
     google_client_id: str = ""
@@ -29,6 +31,8 @@ class Settings(BaseSettings):
     rate_limit_per_minute: int = 300
     auth_rate_limit_per_minute: int = 20
     max_body_bytes: int = 256_000
+    # Behind Vercel/Render the socket address is the proxy's; use X-Forwarded-For instead.
+    trust_proxy: bool = False
 
     @property
     def is_dev(self) -> bool:

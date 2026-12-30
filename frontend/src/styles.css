@@ -31,7 +31,8 @@ button:disabled { opacity: 0.4; cursor: default; }
 .lede { color: var(--muted); max-width: 34ch; margin: 0; font-size: 14px; }
 .muted { color: var(--muted); }
 .error { color: var(--danger); font-size: 13px; margin: 6px 0; }
-.splash { height: 100%; display: grid; place-items: center; font: 400 34px var(--head); letter-spacing: 0.2em; color: var(--ink);  -webkit-text-stroke: var(--head-stroke) currentColor; }
+.splash { height: 100%; display: grid; place-content: center; justify-items: center; gap: 14px; font: 400 34px var(--head); letter-spacing: 0.2em; color: var(--ink);  -webkit-text-stroke: var(--head-stroke) currentColor; }
+.splash small { font: 500 13px var(--label); letter-spacing: 0; color: var(--muted); -webkit-text-stroke: 0; }
 
 /* ---- shell (mobile) -------------------------------------------------- */
 .shell {

@@ -1,0 +1,32 @@
+# Render Blueprint for the Mapor API (free plan). Create it from the Render dashboard:
+# New > Blueprint > this repository. Secrets marked sync: false are entered there, never here.
+services:
+  - type: web
+    name: mapor-api
+    runtime: python
+    plan: free
+    region: frankfurt # closest Render region to Kenya
+    buildCommand: pip install -r backend/requirements.txt
+    # One process only: writes to the sheet are serialised inside it.
+    startCommand: uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port $PORT --workers 1
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.9
+      - key: MAPOR_ENV
+        value: prod
+      - key: MAPOR_SECRET_KEY
+        generateValue: true
+      - key: MAPOR_STORAGE
+        value: sheets
+      - key: MAPOR_TRUST_PROXY
+        value: "true"
+      - key: MAPOR_SHEETS_SPREADSHEET_ID
+        sync: false
+      - key: MAPOR_GOOGLE_SERVICE_ACCOUNT_JSON
+        sync: false
+      - key: MAPOR_GOOGLE_CLIENT_ID
+        sync: false
+      - key: MAPOR_CORS_ORIGINS
+        sync: false

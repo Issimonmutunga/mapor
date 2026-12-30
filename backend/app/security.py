@@ -84,6 +84,10 @@ class GuardMiddleware(BaseHTTPMiddleware):
 
     async def dispatch(self, request: Request, call_next):
         ip = request.client.host if request.client else "unknown"
+        if settings.trust_proxy:
+            # First hop is the visitor; Vercel overwrites this header, so it can't be spoofed through it.
+            forwarded = request.headers.get("x-forwarded-for", "")
+            ip = forwarded.split(",")[0].strip() or ip
         is_auth = request.url.path.startswith("/api/auth/")
         limit = settings.auth_rate_limit_per_minute if is_auth and request.method == "POST" else settings.rate_limit_per_minute
         if self._limited((ip, "auth" if is_auth else "api"), limit):

@@ -55,6 +55,10 @@ Tests: `cd backend; .venv\Scripts\python -m pytest`
 - **Search** (top bar, or press `/`): place names are embedded as character n-gram vectors and ranked
   by cosine similarity, so typos and partial names still match. Codes match exactly. Runs in the browser.
 
+## Deploying
+
+Free pilot setup (Vercel frontend, Render backend, Google Sheet storage): see [DEPLOY.md](DEPLOY.md).
+
 ## Not built yet
 
 Wallet, credits, M-Pesa and paid analytics (Phase 3); vector tiles; freehand polygon tool; backups job.

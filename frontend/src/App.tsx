@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { api, ApiError, type AssignmentResult } from './api'
+import { api, ApiError, waitForServer, type AssignmentResult } from './api'
 import { Login } from './components/Login'
 import { MapView, type MapHandle } from './components/MapView'
 import { ClassSheet, ProjectDrawer } from './components/Sheets'
@@ -35,14 +35,22 @@ export default function App() {
   const [config, setConfig] = useState<{ google_client_id: string; dev_login: boolean } | null>(null)
   const [user, setUser] = useState<User | null | undefined>(undefined)
   const [fatal, setFatal] = useState('')
+  const [waking, setWaking] = useState(false)
 
   useEffect(() => {
-    api.authConfig().then(setConfig).catch(() => setFatal('Cannot reach the Mapor server.'))
-    api.me().then(setUser).catch(() => setUser(null))
+    let live = true
+    waitForServer(() => live && setWaking(true)).then((up) => {
+      if (!live) return
+      if (!up) return setFatal('Cannot reach the Mapor server. Try again in a minute.')
+      api.authConfig().then(setConfig).catch(() => setFatal('Cannot reach the Mapor server.'))
+      api.me().then(setUser).catch(() => setUser(null))
+    })
+    return () => { live = false }
   }, [])
 
   if (fatal) return <main className="login"><div className="login-inner"><p className="eyebrow">Mapor</p><h1>Offline</h1><p className="lede">{fatal}</p></div></main>
-  if (user === undefined || !config) return <div className="splash">MAPOR</div>
+  if (user === undefined || !config)
+    return <div className="splash">MAPOR{waking && <small>Waking the server, this can take a minute…</small>}</div>
   if (!user) return <Login config={config} onLogin={setUser} />
   return <Workspace user={user} onLogout={async () => { await api.logout(); setUser(null) }} />
 }
