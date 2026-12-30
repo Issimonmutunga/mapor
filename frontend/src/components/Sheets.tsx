@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { api } from '../api'
 import { PALETTES, isHex } from '../palettes'
+import { useFavourites } from '../favourites'
 import type { MapClass, Project, User } from '../types'
 
 export function Sheet({ title, onClose, children, side = 'bottom' }: { title: string; onClose(): void; children: ReactNode; side?: 'bottom' | 'left' }) {
@@ -27,7 +28,9 @@ function ClassForm({ initial, startColour, used, onSave, onCancel }: { initial?:
   const [palette, setPalette] = useState(startPalette ?? PALETTES[0].name)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const colours = PALETTES.find((p) => p.name === palette)!.colours
+  const fav = useFavourites()
+  const FAV = 'Favourites'
+  const colours = palette === FAV ? fav.list : PALETTES.find((p) => p.name === palette)!.colours
 
   const submit = async () => {
     if (!d.class_name.trim()) return setError('Give the class a name')
@@ -50,6 +53,9 @@ function ClassForm({ initial, startColour, used, onSave, onCancel }: { initial?:
       <div className="field">
         <span>Colour</span>
         <div className="chips" role="tablist">
+          {fav.list.length > 0 && (
+            <button role="tab" aria-selected={palette === FAV} className={`chip ${palette === FAV ? 'on' : ''}`} onClick={() => setPalette(FAV)}>★ {FAV}</button>
+          )}
           {PALETTES.map((p) => (
             <button key={p.name} role="tab" aria-selected={p.name === palette} className={`chip ${p.name === palette ? 'on' : ''}`} onClick={() => setPalette(p.name)}>
               {p.name}
@@ -64,6 +70,12 @@ function ClassForm({ initial, startColour, used, onSave, onCancel }: { initial?:
             <span className="dot" style={{ background: isHex(d.colour_hex) ? d.colour_hex : 'transparent' }} />
             <input value={d.colour_hex} maxLength={7} aria-label="Custom HEX colour" onChange={(e) => setD({ ...d, colour_hex: e.target.value.trim() })} />
           </label>
+          {isHex(d.colour_hex) && (
+            <button type="button" className={`star lg ${fav.has(d.colour_hex) ? 'on' : ''}`} aria-pressed={fav.has(d.colour_hex)}
+              title={fav.has(d.colour_hex) ? 'Remove from favourites' : 'Add to favourites'}
+              aria-label={fav.has(d.colour_hex) ? `Remove ${d.colour_hex} from favourites` : `Add ${d.colour_hex} to favourites`}
+              onClick={() => fav.toggle(d.colour_hex)}>{fav.has(d.colour_hex) ? '★' : '☆'}</button>
+          )}
         </div>
       </div>
       <label className="field">

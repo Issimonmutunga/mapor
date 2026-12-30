@@ -1,5 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { PALETTES, isHex } from '../palettes'
+import { useFavourites } from '../favourites'
+import { SiteFooter } from './SiteFooter'
 import type { MapClass } from '../types'
 
 export type BoundaryStyle = { width: number; colour: string }
@@ -23,6 +25,17 @@ export function SidePanel(p: Props) {
   const [palette, setPalette] = useState(PALETTES[0].name)
   const colours = PALETTES.find((x) => x.name === palette)!.colours
   const used = new Set(p.classes.map((c) => c.colour_hex.toLowerCase()))
+  const fav = useFavourites()
+  const [editingFavs, setEditingFavs] = useState(false)
+  const picker = useRef<HTMLInputElement>(null)
+  // Native "change" fires once when the picker closes (React's onChange fires while dragging).
+  useEffect(() => {
+    const el = picker.current
+    if (!el) return
+    const h = () => fav.add(el.value)
+    el.addEventListener('change', h)
+    return () => el.removeEventListener('change', h)
+  })
 
   return (
     <aside className="side" aria-label="Classes, colours and map settings">
@@ -52,6 +65,30 @@ export function SidePanel(p: Props) {
 
       <section className="side-block side-colours">
         <h3 className="eyebrow">Colours</h3>
+        <div className="fav-head">
+          <span className="sub">★ Favourites</span>
+          {fav.list.length > 0 && (
+            <button className="link sm" onClick={() => setEditingFavs((e) => !e)}>{editingFavs ? 'Done' : 'Edit'}</button>
+          )}
+        </div>
+        <div className={`swatches side-swatches favs ${editingFavs ? 'editing' : ''}`}>
+          {fav.list.map((c) => (
+            <button key={c} className={`swatch ${used.has(c) ? 'used' : ''}`} style={{ background: c }}
+              title={editingFavs ? `Remove ${c} from favourites` : `New class in ${c}`}
+              aria-label={editingFavs ? `Remove ${c} from favourites` : `New class in ${c} (favourite)`}
+              onClick={() => (editingFavs ? fav.remove(c) : p.onNewClass(c))}>
+              {editingFavs && <span aria-hidden="true">×</span>}
+            </button>
+          ))}
+          {!editingFavs && (
+            <label className="swatch add-fav" title="Add a colour to favourites">
+              <span aria-hidden="true">+</span>
+              <input ref={picker} type="color" defaultValue="#8a5a34" aria-label="Add a colour to favourites" />
+            </label>
+          )}
+        </div>
+        {fav.list.length === 0 && <p className="hint">Tap ☆ on a colour below, or + to pick any colour.</p>}
+        <span className="sub">Palettes</span>
         <div className="chips tight" role="tablist" aria-label="Palette">
           {PALETTES.map((x) => (
             <button key={x.name} role="tab" aria-selected={x.name === palette} className={`chip ${x.name === palette ? 'on' : ''}`} onClick={() => setPalette(x.name)}>{x.name}</button>
@@ -59,11 +96,18 @@ export function SidePanel(p: Props) {
         </div>
         <div className="swatches side-swatches">
           {colours.map((c) => (
-            <button key={c} className={`swatch ${used.has(c.toLowerCase()) ? 'used' : ''}`} style={{ background: c }}
-              title={`New class in ${c}`} aria-label={`New class in ${c}`} onClick={() => p.onNewClass(c)} />
+            <span key={c} className="swatch-wrap">
+              <button className={`swatch ${used.has(c.toLowerCase()) ? 'used' : ''}`} style={{ background: c }}
+                title={`New class in ${c}`} aria-label={`New class in ${c}`} onClick={() => p.onNewClass(c)} />
+              <button className={`star ${fav.has(c) ? 'on' : ''}`} aria-pressed={fav.has(c)}
+                aria-label={fav.has(c) ? `Remove ${c} from favourites` : `Add ${c} to favourites`}
+                title={fav.has(c) ? 'Remove from favourites' : 'Add to favourites'} onClick={() => fav.toggle(c)}>
+                {fav.has(c) ? '★' : '☆'}
+              </button>
+            </span>
           ))}
         </div>
-        <p className="hint">Tap a colour to make a class with it.</p>
+        <p className="hint">Tap a colour to make a class with it, ☆ to keep it as a favourite.</p>
       </section>
 
       <section className="side-block">
@@ -86,6 +130,7 @@ export function SidePanel(p: Props) {
         </div>
         <button className="link" onClick={() => p.onBoundary(DEFAULT_BOUNDARY)}>Reset</button>
       </section>
+      <SiteFooter />
     </aside>
   )
 }

@@ -1,3 +1,4 @@
+import { SiteFooter } from './SiteFooter'
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../api'
 import type { UnitCollection, User } from '../types'
@@ -86,6 +87,7 @@ export function Login({ config, onLogin }: { config: { google_client_id: string;
         Elevation · Mapzen / AWS Terrain Tiles<br />
         Boundaries · geoBoundaries
       </p>
+      <SiteFooter className="on-landing" />
     </main>
   )
 }
