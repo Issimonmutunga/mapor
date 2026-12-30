@@ -6,6 +6,7 @@ import { ReliefMap } from './ReliefMap'
 import { RELIEF, useTheme } from '../theme'
 import { ThemeToggle } from './ThemeToggle'
 import { AboutButton } from './About'
+import { HomeLink } from './HomeLink'
 
 declare global {
   interface Window {
@@ -58,6 +59,7 @@ export function Login({ config, onLogin }: { config: { google_client_id: string;
       <nav className="landing-nav" aria-label="Site">
         <AboutButton />
         <ThemeToggle theme={theme} onChange={setTheme} />
+        <HomeLink />
       </nav>
       <div className="landing-map">
         <ReliefMap outline={outline} counties={counties} theme={theme} />

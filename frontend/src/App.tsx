@@ -4,7 +4,8 @@ import { Login } from './components/Login'
 import { MapView, type MapHandle, type UserLocation } from './components/MapView'
 import { ClassSheet, ProjectDrawer } from './components/Sheets'
 import { SearchBox } from './components/SearchBox'
-import { MapLayers } from './components/MapLayers'
+import { LayersMenu } from './components/LayersMenu'
+import { HomeLink } from './components/HomeLink'
 import { SiteFooter, useFooterVisible } from './components/SiteFooter'
 import { ThemeToggle } from './components/ThemeToggle'
 import { AboutButton } from './components/About'
@@ -33,7 +34,7 @@ function stored<T>(key: string, fallback: T): T {
 }
 
 const SAVE_LABEL: Record<SaveState, string> = {
-  idle: 'All changes saved', saving: 'Saving…', saved: 'Saved', delayed: 'Sync delayed', failed: 'Save failed',
+  idle: 'Saved', saving: 'Saving…', saved: 'Saved', delayed: 'Sync delayed', failed: 'Save failed',
 }
 
 export default function App() {
@@ -400,12 +401,15 @@ function Workspace({ user, onLogout }: { user: User; onLogout(): void }) {
             <button key={s.unit_id} className={`tab ${s.unit_id === place ? 'on' : ''}`} aria-current={s.unit_id === place} onClick={() => setPlace(s.unit_id)}>{s.name}</button>
           ))}
         </nav>
-        <button className={`save save-${saveState}`} onClick={() => saveState === 'failed' || saveState === 'delayed' ? queue.current?.retry() : undefined} title={pendingCount ? `${pendingCount} change(s) not yet saved` : undefined}>
+        <button className={`save save-${saveState}`} onClick={() => saveState === 'failed' || saveState === 'delayed' ? queue.current?.retry() : undefined} title={pendingCount ? `${pendingCount} change(s) not yet saved` : saveState === 'idle' ? 'All changes saved' : undefined}>
           <i />{SAVE_LABEL[saveState]}
         </button>
         <div className="nav-tools">
+          <LayersMenu streets={streets} onStreets={() => setStreets((v) => !v)}
+            locating={locating} located={!!userLocation} onLocate={locate} />
           <AboutButton />
           <ThemeToggle theme={theme} onChange={setTheme} />
+          <HomeLink />
         </div>
       </header>
 
@@ -461,8 +465,6 @@ function Workspace({ user, onLogout }: { user: User; onLogout(): void }) {
         <div className="resizer resizer-map" role="separator" aria-orientation="horizontal" aria-label="Resize map height" tabIndex={0}
           onPointerDown={startResize('map')} onKeyDown={nudge('map')}><i /></div>
 
-        <MapLayers streets={streets} onStreets={() => setStreets((v) => !v)}
-          locating={locating} located={!!userLocation} onLocate={locate} />
         <div className="zoom">
           <button aria-label="Zoom in" onClick={() => mapRef.current?.zoomIn()}>+</button>
           <button aria-label="Zoom out" onClick={() => mapRef.current?.zoomOut()}>−</button>

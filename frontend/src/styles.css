@@ -125,7 +125,13 @@ button:disabled { opacity: 0.4; cursor: default; }
 .map-canvas { position: absolute; inset: 0; }
 .maplibregl-ctrl-attrib, .maplibregl-ctrl-attrib.maplibregl-compact { background: rgba(var(--panel-rgb), 0.85) !important; color: var(--muted); }
 .maplibregl-ctrl-attrib a { color: var(--muted); }
-.maplibregl-ctrl-scale { background: transparent; border-color: var(--muted); color: var(--muted); font-size: 10px; }
+.maplibregl-ctrl-scale { background: transparent; border: 1px solid rgba(var(--ink-rgb), 0.45); border-top: 0; color: var(--muted); font: 500 10px var(--label); padding: 0 4px; }
+.maplibregl-ctrl-attrib.maplibregl-compact { min-height: 22px; border-radius: 11px; }
+.maplibregl-ctrl-attrib-button { width: 22px !important; height: 22px !important; border-radius: 50% !important; outline: none;
+  background-color: transparent !important; background-size: 14px; opacity: 0.6; }
+[data-theme='dark'] .maplibregl-ctrl-attrib-button { filter: invert(1); }
+.maplibregl-ctrl-attrib-button:focus-visible { box-shadow: 0 0 0 2px var(--accent) !important; }
+.maplibregl-ctrl-attrib-button:hover { opacity: 1; }
 
 .hover-chip, .toast {
   position: absolute; left: 50%; transform: translateX(-50%); z-index: 2;
@@ -143,8 +149,12 @@ button:disabled { opacity: 0.4; cursor: default; }
 .dot.lg { width: 18px; height: 18px; border-radius: 3px; }
 .dot.hollow { border: 1px solid var(--muted); }
 
-.zoom { position: absolute; right: 12px; bottom: 30px; z-index: 2; display: grid; gap: 6px; }
-.zoom button { width: 32px; height: 32px; border: 1px solid rgba(var(--ink-rgb), 0.22); background: rgba(var(--panel-rgb), 0.86); font-size: 18px; line-height: 1; }
+.zoom { position: absolute; right: 12px; bottom: 34px; z-index: 2; display: grid; border: 1px solid var(--line); background: rgba(var(--panel-rgb), 0.9); }
+.zoom button { width: 30px; height: 30px; font-size: 17px; line-height: 1; color: var(--ink); }
+.zoom button + button { border-top: 1px solid var(--line); }
+.zoom button:hover { color: var(--accent); }
+/* Phones pinch to zoom; the buttons only take room there. */
+@media (max-width: 959px) and (pointer: coarse) { .zoom { display: none; } }
 
 .stats { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; padding: 10px 16px; }
 .stats strong { display: block; font: 400 clamp(1.8rem, 7.5vw, 2.6rem)/1 var(--head);  -webkit-text-stroke: var(--head-stroke) currentColor; }
@@ -314,7 +324,7 @@ input:focus, textarea:focus { outline: none; border-color: var(--ink); }
 .drawer-actions { display: flex; gap: 24px; }
 
 /* ---- landing: 3D relief of Kenya (wabi-sabi: quiet, asymmetric, a little worn) ---- */
-.landing { position: relative; min-height: 100dvh; display: grid; grid-template-rows: 62dvh auto; overflow: hidden; }
+.landing { position: relative; min-height: 100dvh; background: var(--bg); display: grid; grid-template-rows: 62dvh auto; overflow: hidden; }
 /* Paper grain: a faint, uneven texture instead of a flat fill. */
 .landing::after {
   content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 2; opacity: 0.22; mix-blend-mode: multiply;
@@ -323,6 +333,9 @@ input:focus, textarea:focus { outline: none; border-color: var(--ink); }
 .landing-map { position: relative; }
 .relief-canvas { position: absolute; inset: 0; }
 .relief-canvas .maplibregl-ctrl-attrib { background: transparent !important; }
+/* Google's button iframe paints an opaque box when the page is dark; keep it in light mode. */
+.gsi, .gsi iframe { color-scheme: light; }
+.gsi { justify-self: start; }
 .landing-copy { position: relative; z-index: 3; padding: 0 24px 26px; display: grid; gap: 16px; align-content: start; }
 .landing-copy .eyebrow { margin: 0; }
 .landing h1 {
@@ -370,7 +383,7 @@ input:focus, textarea:focus { outline: none; border-color: var(--ink); }
   .search-results { min-width: 340px; }
   .tab { line-height: 72px; }
   .tab.on::after { bottom: 20px; }
-  .save { grid-column: 4; grid-row: 1; justify-self: start; padding-left: 22px; }
+  .save { grid-column: 4; grid-row: 1; justify-self: start; padding-left: 20px; }
 
   .intro { grid-column: 2; grid-row: 2; align-self: end; padding: 0 28px 40px; }
   .intro h1 { font-size: clamp(4.6rem, 6.4vw, 7.4rem); margin-bottom: 18px; }
@@ -420,23 +433,31 @@ input:focus, textarea:focus { outline: none; border-color: var(--ink); }
   .site-footer.on-landing { position: absolute; left: 0; right: 0; bottom: 0; padding: 10px 28px; border-top: 1px solid var(--line); }
 }
 
-/* ---- map layer buttons (right edge, above zoom) ------------------------ */
-.map-layers { position: absolute; right: 12px; bottom: 112px; z-index: 2; display: grid; gap: 6px; }
-.layer-btn { position: relative; width: 32px; height: 32px; display: grid; place-items: center; color: var(--ink);
-  border: 1px solid rgba(var(--ink-rgb), 0.22); background: rgba(var(--panel-rgb), 0.86); }
-.layer-btn:hover:not(:disabled) { background: var(--panel); }
-.layer-btn.on { border-color: var(--ink); background: var(--panel); }
-.layer-btn:disabled { color: rgba(var(--ink-rgb), 0.3); cursor: not-allowed; }
-.layer-tick { position: absolute; top: -6px; right: -6px; width: 15px; height: 15px; border-radius: 50%; display: grid; place-items: center;
-  background: var(--accent); color: var(--on-accent); box-shadow: 0 0 0 1.5px var(--panel); }
-.layer-btn .soon { position: absolute; bottom: -1px; left: 0; right: 0; font: 600 7px var(--label); letter-spacing: 0.08em; text-transform: uppercase; color: rgba(var(--ink-rgb), 0.4); }
-.layer-btn .spin { animation: spin 1.2s linear infinite; }
+/* ---- map layers menu (in the nav) ------------------------------------- */
+.layers-menu { position: relative; }
+.nav-icon { position: relative; }
+.nav-icon.open { border-color: var(--ink); }
+.nav-badge { position: absolute; top: 5px; right: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.layers-pop { position: absolute; top: calc(100% + 8px); right: 0; z-index: 30; width: 260px; padding: 14px 8px 8px; display: grid; gap: 2px;
+  background: var(--panel); border: 1px solid var(--line); box-shadow: 0 12px 32px rgba(var(--shadow-rgb), 0.28); }
+.layers-pop .eyebrow { margin: 0 10px 8px; }
+.layer-row { display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 12px; padding: 10px; text-align: left; color: var(--ink); }
+.layer-row:hover:not(:disabled) { background: rgba(var(--ink-rgb), 0.06); }
+.layer-row span { display: grid; gap: 2px; font: 600 13px var(--label); }
+.layer-row small { font: 400 12px var(--body); color: var(--muted); }
+.layer-row:disabled { cursor: not-allowed; color: rgba(var(--ink-rgb), 0.42); }
+.layer-row:disabled small { color: rgba(var(--ink-rgb), 0.38); }
+.layer-row .soon { font: 600 9.5px var(--label); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--line); padding: 3px 6px; }
+.layer-check { width: 18px; height: 18px; display: grid; place-items: center; border: 1px solid rgba(var(--ink-rgb), 0.35); }
+.layer-check.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.layer-row .spin { animation: spin 1.2s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* ---- theme switch ------------------------------------------------------ */
 .theme-toggle { width: 34px; height: 34px; display: grid; place-items: center; color: var(--ink); border: 1px solid var(--line); flex: none; }
 .theme-toggle:hover { border-color: var(--ink); color: var(--accent); }
 .nav-tools { display: flex; gap: 6px; flex: none; }
+@media (max-width: 520px) { .nav-tools { gap: 4px; } .nav-tools .nav-icon, .nav-tools .theme-toggle { width: 30px; height: 30px; } .topbar { gap: 8px; padding: 0 10px; } }
 .nav-icon { width: 34px; height: 34px; display: grid; place-items: center; color: var(--ink); border: 1px solid var(--line); flex: none; }
 .nav-icon:hover { border-color: var(--ink); color: var(--accent); }
 .landing-nav { position: absolute; top: 16px; right: 16px; z-index: 5; display: flex; gap: 8px; }
@@ -453,7 +474,7 @@ input:focus, textarea:focus { outline: none; border-color: var(--ink); }
 .about-credit a { color: var(--ink); text-decoration: none; }
 .about-credit .light { font-weight: 300; color: var(--muted); }
 @media (min-width: 960px) {
-  .nav-tools { grid-column: 4; grid-row: 1; justify-self: end; align-self: center; margin-right: 10px; }
+  .nav-tools { grid-column: 4; grid-row: 1; justify-self: end; align-self: center; margin-right: 10px; gap: 4px; }
   .nav-tools .theme-toggle, .nav-tools .nav-icon { width: 30px; height: 30px; }
 }
 /* Swatches that would vanish on the current map get a small corner mark. */
