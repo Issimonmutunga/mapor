@@ -201,7 +201,8 @@ body.resizing { cursor: grabbing; user-select: none; }
 .chip { padding: 6px 11px; font: 600 11px var(--label); letter-spacing: 0.1em; text-transform: uppercase; border: 1px solid var(--line); color: var(--muted); text-decoration: none; }
 .chip.on { border-color: var(--ink); color: var(--ink); }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.link { color: var(--ink); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+.link { color: var(--ink); font-size: 13px; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 6px; text-decoration-color: rgba(42, 36, 30, 0.45); }
+.link:hover { text-decoration-color: currentColor; }
 input, textarea { width: 100%; background: #fffdfb; border: 1px solid var(--line); padding: 10px 12px; border-radius: 0; }
 input:focus, textarea:focus { outline: none; border-color: var(--ink); }
 
@@ -233,12 +234,40 @@ input:focus, textarea:focus { outline: none; border-color: var(--ink); }
 .class-name { flex: 1; font-weight: 500; }
 .class-name small, .project-list small, .search-list small { display: block; color: var(--muted); font-size: 12px; font-weight: 400; }
 .count { font: 400 1.4rem var(--head);  -webkit-text-stroke: var(--head-stroke) currentColor; }
-.project-list button, .search-list button { width: 100%; text-align: left; padding: 11px 0; border-bottom: 1px solid var(--line); font-weight: 500; }
-.project-list button.on { text-decoration: underline; text-underline-offset: 4px; }
 .search-list li.muted { padding: 12px 0; }
 .inline-form { display: flex; gap: 8px; }
 .inline-form input { flex: 1; }
-.drawer-foot { margin-top: auto; padding-top: 16px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.search-list button { width: 100%; text-align: left; padding: 11px 0; border-bottom: 1px solid var(--line); font-weight: 500; }
+
+/* ---- projects drawer ---- */
+.sheet-left .sheet-body { gap: 0; padding-top: 18px; }
+.sheet-left .sheet-head { padding: 24px 24px 4px; }
+.sheet-left .sheet-body { padding-left: 24px; padding-right: 24px; }
+.drawer-section { display: grid; gap: 12px; padding: 22px 0; border-top: 1px solid var(--line); }
+.drawer-section:first-child { border-top: 0; padding-top: 4px; }
+.sheet-body .drawer-section h3 { margin: 0; }
+.project-list { display: grid; gap: 4px; }
+.project-list li { display: flex; align-items: center; gap: 6px; border-left: 2px solid transparent; }
+.project-list li.on { border-left-color: var(--ink); background: rgba(42, 36, 30, 0.04); }
+.project-pick { flex: 1; min-width: 0; display: grid; gap: 4px; text-align: left; padding: 11px 12px; }
+.project-pick:hover { background: rgba(42, 36, 30, 0.04); }
+.project-name { font-weight: 500; font-size: 15.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.project-list small { color: var(--muted); font-size: 12px; }
+.project-list li.on .icon-btn { margin-right: 6px; }
+.project-rename { flex: 1; display: flex; gap: 8px; padding: 6px 8px 6px 10px; }
+.project-rename input { flex: 1; min-width: 0; height: 38px; }
+.btn.sm { padding: 0 14px; height: 38px; }
+.inline-form input { height: 46px; }
+.inline-form .btn { height: 46px; padding: 0 20px; }
+.inline-form .btn:disabled { opacity: 0.35; }
+.export-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.export-btn { display: flex; align-items: center; justify-content: center; gap: 7px; height: 40px; border: 1px solid var(--line);
+  font: 600 11px var(--label); letter-spacing: 0.1em; color: var(--ink); text-decoration: none; }
+.export-btn:hover { border-color: var(--ink); }
+.drawer-foot { margin-top: auto; padding: 22px 0 4px; border-top: 1px solid var(--line); display: grid; gap: 16px; }
+.drawer-user { display: grid; gap: 4px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.drawer-user b { font-size: 14px; letter-spacing: 0; text-transform: none; font-weight: 400; color: var(--ink); overflow-wrap: anywhere; }
+.drawer-actions { display: flex; gap: 24px; }
 
 /* ---- landing: 3D relief of Kenya (wabi-sabi: quiet, asymmetric, a little worn) ---- */
 .landing { position: relative; min-height: 100dvh; display: grid; grid-template-rows: 62dvh auto; overflow: hidden; }

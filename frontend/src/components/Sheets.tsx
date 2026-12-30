@@ -152,6 +152,9 @@ export function ClassSheet(props: {
 }
 
 // ---- project drawer ---------------------------------------------------
+const fmtDate = (iso: string) =>
+  new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+
 export function ProjectDrawer(props: {
   user: User
   projects: Project[]
@@ -165,44 +168,86 @@ export function ProjectDrawer(props: {
   onShowFooter?(): void
 }) {
   const [name, setName] = useState('')
+  const [renaming, setRenaming] = useState<string | null>(null)
+  const [error, setError] = useState('')
   const create = async () => {
     if (!name.trim()) return
-    props.onCreated(await api.createProject(name.trim()))
-    setName('')
+    try {
+      props.onCreated(await api.createProject(name.trim()))
+      setName('')
+    } catch (e) {
+      setError((e as Error).message)
+    }
   }
+  const rename = async () => {
+    const n = renaming?.trim()
+    setRenaming(null)
+    if (n && n !== props.project.project_name) props.onRenamed(await api.updateProject(props.project.project_id, { project_name: n }))
+  }
+
   return (
     <Sheet title="Projects" side="left" onClose={props.onClose}>
-      <ul className="project-list">
-        {props.projects.map((p) => (
-          <li key={p.project_id}>
-            <button className={p.project_id === props.project.project_id ? 'on' : ''} onClick={() => props.onSwitch(p)}>
-              {p.project_name}
-              <small>Updated {new Date(p.updated_at).toLocaleDateString()}</small>
-            </button>
-          </li>
-        ))}
-      </ul>
-      <div className="inline-form">
-        <input value={name} maxLength={80} placeholder="New project name" onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && create()} />
-        <button className="btn primary" onClick={create}>Add</button>
-      </div>
-      <button className="link" onClick={async () => {
-        const n = prompt('Rename project', props.project.project_name)?.trim()
-        if (n) props.onRenamed(await api.updateProject(props.project.project_id, { project_name: n }))
-      }}>Rename “{props.project.project_name}”</button>
+      <section className="drawer-section">
+        <h3 className="eyebrow">Your projects</h3>
+        <ul className="project-list">
+          {props.projects.map((p) => {
+            const current = p.project_id === props.project.project_id
+            if (current && renaming !== null) {
+              return (
+                <li key={p.project_id} className="on">
+                  <form className="project-rename" onSubmit={(e) => { e.preventDefault(); rename() }}>
+                    <input autoFocus value={renaming} maxLength={80} aria-label="Project name"
+                      onChange={(e) => setRenaming(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && setRenaming(null)} />
+                    <button className="btn primary sm" type="submit">Save</button>
+                  </form>
+                </li>
+              )
+            }
+            return (
+              <li key={p.project_id} className={current ? 'on' : ''}>
+                <button className="project-pick" onClick={() => props.onSwitch(p)} aria-current={current}>
+                  <span className="project-name">{p.project_name}</span>
+                  <small>{current ? 'Open now · ' : ''}Updated {fmtDate(p.updated_at)}</small>
+                </button>
+                {current && (
+                  <button className="icon-btn sm" aria-label={`Rename ${p.project_name}`} title="Rename" onClick={() => setRenaming(p.project_name)}>✎</button>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      </section>
 
-      <h3 className="eyebrow">Export this project</h3>
-      <div className="chips">
-        {(['csv', 'geojson', 'json'] as const).map((f) => (
-          <a key={f} className="chip" href={api.exportUrl(props.project.project_id, f)} download>{f.toUpperCase()}</a>
-        ))}
-      </div>
+      <section className="drawer-section">
+        <h3 className="eyebrow">New project</h3>
+        <form className="inline-form" onSubmit={(e) => { e.preventDefault(); create() }}>
+          <input value={name} maxLength={80} placeholder="Project name" aria-label="New project name" onChange={(e) => setName(e.target.value)} />
+          <button className="btn primary" type="submit" disabled={!name.trim()}>Add</button>
+        </form>
+        {error && <p className="error">{error}</p>}
+      </section>
 
-      <div className="drawer-foot">
-        <span>{props.user.email}</span>
-        {props.footerHidden && <button className="link" onClick={props.onShowFooter}>Show footer</button>}
-        <button className="link" onClick={props.onLogout}>Sign out</button>
-      </div>
+      <section className="drawer-section">
+        <h3 className="eyebrow">Export “{props.project.project_name}”</h3>
+        <div className="export-row">
+          {(['csv', 'geojson', 'json'] as const).map((f) => (
+            <a key={f} className="export-btn" href={api.exportUrl(props.project.project_id, f)} download>
+              <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M8 2.5v7.5M4.8 7l3.2 3.2L11.2 7M3 13.5h10" />
+              </svg>
+              {f.toUpperCase()}
+            </a>
+          ))}
+        </div>
+      </section>
+
+      <footer className="drawer-foot">
+        <span className="drawer-user">Signed in as<b>{props.user.email}</b></span>
+        <div className="drawer-actions">
+          {props.footerHidden && <button className="link" onClick={props.onShowFooter}>Show footer</button>}
+          <button className="link" onClick={props.onLogout}>Sign out</button>
+        </div>
+      </footer>
     </Sheet>
   )
 }
