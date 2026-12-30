@@ -1,0 +1,67 @@
+import type { Assignment, MapClass, Project, UnitCollection, User } from './types'
+
+export class ApiError extends Error {
+  constructor(public status: number, message: string) {
+    super(message)
+  }
+}
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const res = await fetch(`/api${path}`, {
+    credentials: 'same-origin',
+    ...init,
+    headers: { 'Content-Type': 'application/json', 'X-Mapor': '1', ...(init.headers || {}) },
+  })
+  if (!res.ok) {
+    let detail = res.statusText
+    try {
+      const body = await res.json()
+      detail = typeof body.detail === 'string' ? body.detail : JSON.stringify(body.detail)
+    } catch {
+      /* not JSON */
+    }
+    throw new ApiError(res.status, detail)
+  }
+  return res.json() as Promise<T>
+}
+
+const post = <T>(path: string, body: unknown) => request<T>(path, { method: 'POST', body: JSON.stringify(body) })
+const patch = <T>(path: string, body: unknown) => request<T>(path, { method: 'PATCH', body: JSON.stringify(body) })
+const del = <T>(path: string) => request<T>(path, { method: 'DELETE' })
+
+export type AssignmentOp = { operation_id: string; unit_ids: string[]; class_id: string | null; expected?: Record<string, string> }
+export type AssignmentResult = {
+  results: { operation_id: string; status: 'applied' | 'partial' | 'conflict' | 'duplicate'; conflicts: string[] }[]
+  assignments: Assignment[]
+  removed: string[]
+}
+
+export const api = {
+  authConfig: () => request<{ google_client_id: string; dev_login: boolean }>('/auth/config'),
+  me: () => request<User>('/auth/me'),
+  googleLogin: (credential: string) => post<User>('/auth/google', { credential }),
+  devLogin: (email: string) => post<User>('/auth/dev-login', { email }),
+  logout: () => post('/auth/logout', {}),
+
+  counties: () => request<UnitCollection>('/geography/counties'),
+  constituencies: () => request<UnitCollection>('/geography/constituencies'),
+  outline: () => request<UnitCollection>('/geography/outline'),
+  wards: (constituencyId: string) => request<UnitCollection>(`/geography/wards?constituency_id=${encodeURIComponent(constituencyId)}`),
+
+  projects: () => request<Project[]>('/projects'),
+  createProject: (project_name: string, description = '') => post<Project>('/projects', { project_name, description }),
+  updateProject: (id: string, fields: Partial<Pick<Project, 'project_name' | 'description'>>) => patch<Project>(`/projects/${id}`, fields),
+  archiveProject: (id: string) => del(`/projects/${id}`),
+
+  classes: (projectId: string) => request<MapClass[]>(`/projects/${projectId}/classes`),
+  createClass: (projectId: string, c: Pick<MapClass, 'class_name' | 'colour_hex' | 'description'>) =>
+    post<MapClass>(`/projects/${projectId}/classes`, c),
+  updateClass: (id: string, c: Partial<Pick<MapClass, 'class_name' | 'colour_hex' | 'description'>>) => patch<MapClass>(`/classes/${id}`, c),
+  deleteClass: (id: string) => del<{ unclassified_units: number }>(`/classes/${id}`),
+
+  assignments: (projectId: string) => request<Assignment[]>(`/projects/${projectId}/assignments`),
+  applyAssignments: (projectId: string, operations: AssignmentOp[]) =>
+    post<AssignmentResult>(`/projects/${projectId}/assignments`, { operations }),
+
+  exportUrl: (projectId: string, format: 'csv' | 'json' | 'geojson') => `/api/projects/${projectId}/export?format=${format}`,
+}

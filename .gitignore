@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+.env
+*.json.tmp
+backend/data/dev_store.json
+backend/secrets/
+service-account*.json
+*.tsbuildinfo

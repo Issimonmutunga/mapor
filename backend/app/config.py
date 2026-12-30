@@ -1,0 +1,41 @@
+from pathlib import Path
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+BACKEND_DIR = Path(__file__).resolve().parent.parent
+
+
+class Settings(BaseSettings):
+    """All configuration comes from MAPOR_* environment variables (or backend/.env)."""
+
+    model_config = SettingsConfigDict(env_file=BACKEND_DIR / ".env", env_prefix="MAPOR_", extra="ignore")
+
+    env: str = "dev"  # dev | prod
+    secret_key: str = "dev-insecure-change-me"
+
+    # Storage adapter: "json" (local file, for development) or "sheets" (central Google Sheet).
+    storage: str = "json"
+    json_path: Path = BACKEND_DIR / "data" / "dev_store.json"
+    sheets_spreadsheet_id: str = ""
+    google_service_account_file: str = ""
+
+    # Google Sign-In (OAuth client ID of the web app). Empty disables Google login.
+    google_client_id: str = ""
+
+    cors_origins: str = "http://localhost:5173"
+    geo_dir: Path = BACKEND_DIR / "data" / "geo"
+
+    session_max_age: int = 60 * 60 * 24 * 14
+    rate_limit_per_minute: int = 300
+    auth_rate_limit_per_minute: int = 20
+    max_body_bytes: int = 256_000
+
+    @property
+    def is_dev(self) -> bool:
+        return self.env == "dev"
+
+
+settings = Settings()
+
+if not settings.is_dev and settings.secret_key == "dev-insecure-change-me":
+    raise RuntimeError("MAPOR_SECRET_KEY must be set outside development")
