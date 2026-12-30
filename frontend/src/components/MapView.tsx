@@ -9,6 +9,14 @@ import type { BoundaryStyle } from './SidePanel'
 const BG = '#fbf4f1'
 const DEM = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'
 const EMPTY: UnitCollection = { type: 'FeatureCollection', features: [] }
+const STREET_CLASSES = ['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'minor', 'service']
+/** Line width by road class and zoom; `k` thickens the casing. */
+const streetWidth = (k: number): maplibregl.ExpressionSpecification => [
+  'interpolate', ['exponential', 1.5], ['zoom'],
+  9, ['*', k, ['match', ['get', 'class'], ['motorway', 'trunk'], 1.4, ['primary', 'secondary'], 1, 0.3]],
+  13, ['*', k, ['match', ['get', 'class'], ['motorway', 'trunk'], 3.5, ['primary', 'secondary'], 2.6, 'tertiary', 2, 1.2]],
+  16, ['*', k, ['match', ['get', 'class'], ['motorway', 'trunk'], 9, ['primary', 'secondary'], 7, 'tertiary', 6, 'service', 2.5, 4]],
+]
 const GLYPHS = 'https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf'
 const LABEL_FONT = ['Open Sans Semibold']
 
@@ -36,7 +44,8 @@ const labelLayout = (size: number): SymbolLayerSpecification['layout'] => ({
 })
 const labelPaint = { 'text-color': '#2a241e', 'text-halo-color': '#fbf4f1', 'text-halo-width': 1.6, 'text-halo-blur': 0.4 }
 
-export type MapHandle = { zoomIn(): void; zoomOut(): void; fit(box: BBox | null): void }
+export type MapHandle = { zoomIn(): void; zoomOut(): void; fit(box: BBox | null): void; flyTo(lngLat: [number, number], zoom?: number): void }
+export type UserLocation = { lng: number; lat: number; accuracy: number }
 
 type Props = {
   counties: UnitCollection | null
@@ -52,6 +61,8 @@ type Props = {
   onPickConstituency(id: string): void
   onHover(name: string | null): void
   boundary: BoundaryStyle
+  streets: boolean
+  userLocation: UserLocation | null
 }
 
 export const MapView = forwardRef<MapHandle, Props>(function MapView(props, ref) {
@@ -67,6 +78,7 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(props, ref)
     zoomIn: () => map.current?.zoomIn(),
     zoomOut: () => map.current?.zoomOut(),
     fit: (box) => box && map.current?.fitBounds(box, { padding: 32, duration: 700 }),
+    flyTo: (center, zoom = 13) => map.current?.flyTo({ center, zoom, duration: 900 }),
   }))
 
   // ---- create map once ----------------------------------------------
@@ -92,6 +104,12 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(props, ref)
             type: 'raster-dem', tiles: [DEM], tileSize: 256, maxzoom: 12, encoding: 'terrarium',
             attribution: 'Terrain: <a href="https://registry.opendata.aws/terrain-tiles/">Mapzen / AWS Terrain Tiles</a>',
           },
+          // Street network (OpenMapTiles schema), free and keyless from OpenFreeMap.
+          streets: {
+            type: 'vector', url: 'https://tiles.openfreemap.org/planet',
+            attribution: '<a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/">OpenMapTiles</a>',
+          },
+          me: { type: 'geojson', data: EMPTY },
           counties: { type: 'geojson', data: EMPTY, promoteId: 'unit_id' },
           constituencies: { type: 'geojson', data: EMPTY, promoteId: 'unit_id' },
           wards: { type: 'geojson', data: EMPTY, promoteId: 'unit_id' },
@@ -106,6 +124,19 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(props, ref)
           {
             id: 'shade', type: 'hillshade', source: 'dem',
             paint: { 'hillshade-exaggeration': 0.45, 'hillshade-shadow-color': '#6b4f35', 'hillshade-highlight-color': '#fffaf2', 'hillshade-accent-color': '#8a6a4a' },
+          },
+          // Streets sit under every boundary, as guidance. Hidden until switched on.
+          {
+            id: 'streets-casing', type: 'line', source: 'streets', 'source-layer': 'transportation', minzoom: 9,
+            filter: ['match', ['get', 'class'], STREET_CLASSES, true, false],
+            layout: { visibility: 'none', 'line-join': 'round', 'line-cap': 'round' },
+            paint: { 'line-color': '#2a241e', 'line-opacity': 0.45, 'line-width': streetWidth(1.8) },
+          },
+          {
+            id: 'streets', type: 'line', source: 'streets', 'source-layer': 'transportation', minzoom: 9,
+            filter: ['match', ['get', 'class'], STREET_CLASSES, true, false],
+            layout: { visibility: 'none', 'line-join': 'round', 'line-cap': 'round' },
+            paint: { 'line-color': '#fffaf5', 'line-width': streetWidth(1) },
           },
           {
             id: 'constituency-fill', type: 'fill', source: 'constituencies',
@@ -146,6 +177,12 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(props, ref)
             filter: ['==', ['get', 'unit_id'], ''],
             paint: { 'line-color': '#1f1a15', 'line-width': 3 },
           },
+          // The user's position (only if they asked for it): accuracy halo and a dot.
+          { id: 'me-accuracy', type: 'circle', source: 'me', filter: ['==', ['get', 'kind'], 'accuracy'],
+            paint: { 'circle-color': '#3a6ea5', 'circle-opacity': 0.12, 'circle-stroke-color': '#3a6ea5', 'circle-stroke-opacity': 0.35, 'circle-stroke-width': 1,
+              'circle-radius': ['interpolate', ['exponential', 2], ['zoom'], 0, 0, 22, ['/', ['get', 'metres'], 0.0187]] } },
+          { id: 'me-dot', type: 'circle', source: 'me', filter: ['==', ['get', 'kind'], 'dot'],
+            paint: { 'circle-color': '#3a6ea5', 'circle-radius': 6, 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2.5 } },
         ],
       },
     })
@@ -295,6 +332,34 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(props, ref)
     // The current constituency shows its wards' codes instead of its own.
     m.setFilter('constituency-label', ['!=', ['get', 'unit_id'], props.currentConstituency ?? ''])
   }, [props.boundary, props.currentConstituency, loaded])
+
+  // Streets on/off. The raster basemap fades out while streets show, so roads aren't drawn twice.
+  useEffect(() => {
+    const m = map.current
+    if (!m || !ready.current) return
+    const v = props.streets ? 'visible' : 'none'
+    m.setLayoutProperty('streets-casing', 'visibility', v)
+    m.setLayoutProperty('streets', 'visibility', v)
+    m.setPaintProperty('osm', 'raster-opacity', props.streets ? 0.08 : 0.22)
+    // Let streets show through the ward colours while they're on.
+    const [washed, washedHover, filled, filledHover] = props.streets ? [0.15, 0.4, 0.62, 0.5] : [0.45, 0.7, 0.92, 0.75]
+    m.setPaintProperty('ward-fill', 'fill-opacity', [
+      'case',
+      ['==', ['feature-state', 'colour'], null], ['case', ['boolean', ['feature-state', 'hover'], false], washedHover, washed],
+      ['boolean', ['feature-state', 'hover'], false], filledHover, filled,
+    ])
+  }, [props.streets, loaded])
+
+  // User location marker.
+  useEffect(() => {
+    const m = map.current
+    if (!m || !ready.current) return
+    const loc = props.userLocation
+    const pt = (kind: string, extra = {}) => ({ type: 'Feature' as const, geometry: { type: 'Point' as const, coordinates: [loc!.lng, loc!.lat] }, properties: { kind, ...extra } })
+    ;(m.getSource('me') as GeoJSONSource).setData(
+      loc ? { type: 'FeatureCollection', features: [pt('accuracy', { metres: loc.accuracy / Math.cos((loc.lat * Math.PI) / 180) }), pt('dot')] } : EMPTY,
+    )
+  }, [props.userLocation, loaded])
 
   useEffect(() => {
     const m = map.current

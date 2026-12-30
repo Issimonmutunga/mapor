@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { api, ApiError, waitForServer, type AssignmentResult } from './api'
 import { Login } from './components/Login'
-import { MapView, type MapHandle } from './components/MapView'
+import { MapView, type MapHandle, type UserLocation } from './components/MapView'
 import { ClassSheet, ProjectDrawer } from './components/Sheets'
 import { SearchBox } from './components/SearchBox'
+import { MapLayers } from './components/MapLayers'
 import { DEFAULT_BOUNDARY, SidePanel, type BoundaryStyle } from './components/SidePanel'
-import { KENYA_BBOX, collectionBBox } from './geo'
+import { KENYA_BBOX, collectionBBox, containsPoint } from './geo'
 import { SyncQueue, loadPending, newOperationId } from './sync'
 import type { MapClass, Mode, PlaceEntry, Project, SaveState, UnitCollection, User } from './types'
 
@@ -134,6 +135,12 @@ function Workspace({ user, onLogout }: { user: User; onLogout(): void }) {
   const [hover, setHover] = useState<string | null>(null)
   const [toast, setToast] = useState('')
   const mapRef = useRef<MapHandle>(null)
+
+  // ---- map layers ------------------------------------------------------
+  const [streets, setStreets] = useState(() => localStorage.getItem('mapor.streets') === '1')
+  useEffect(() => localStorage.setItem('mapor.streets', streets ? '1' : '0'), [streets])
+  const [userLocation, setUserLocation] = useState<UserLocation | null>(null)
+  const [locating, setLocating] = useState(false)
 
   const flash = useCallback((msg: string) => {
     setToast(msg)
@@ -314,6 +321,37 @@ function Workspace({ user, onLogout }: { user: User; onLogout(): void }) {
     setSelected(new Set())
   }
 
+  /**
+   * Optional "find me": asks the browser for the position once (the browser asks the user first),
+   * opens the constituency that contains it and centres the map there. The position stays in
+   * this page; it is never sent to the server.
+   */
+  const locate = () => {
+    if (userLocation) return setUserLocation(null)
+    if (!('geolocation' in navigator)) return flash('This browser cannot share your location.')
+    setLocating(true)
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        setLocating(false)
+        const here: [number, number] = [coords.longitude, coords.latitude]
+        setUserLocation({ lng: here[0], lat: here[1], accuracy: coords.accuracy })
+        const home = constituencies?.features.find((f) => containsPoint(f.geometry, here))
+        if (!home) {
+          flash('You appear to be outside Kenya.')
+          return mapRef.current?.flyTo(here, 11)
+        }
+        if (home.properties.unit_id !== place) setPlace(home.properties.unit_id)
+        // Fly after the constituency's own fit has started, so the location wins.
+        window.setTimeout(() => mapRef.current?.flyTo(here, 13), home.properties.unit_id !== place ? 900 : 0)
+      },
+      (err) => {
+        setLocating(false)
+        flash(err.code === err.PERMISSION_DENIED ? 'Location is off. You can allow it in your browser settings.' : 'Could not find your location. Try again.')
+      },
+      { enableHighAccuracy: true, timeout: 12_000, maximumAge: 60_000 },
+    )
+  }
+
   /** Jump to a searched place: counties zoom to fit, constituencies open, wards open and get selected. */
   const pickPlace = (p: PlaceEntry) => {
     if (p.level === 'county') {
@@ -386,6 +424,8 @@ function Workspace({ user, onLogout }: { user: User; onLogout(): void }) {
           onPickConstituency={setPlace}
           onHover={setHover}
           boundary={boundary}
+          streets={streets}
+          userLocation={userLocation}
         />
         {hover && <div className="hover-chip">{hover}</div>}
         {toast && <div className="toast" role="status">{toast}</div>}
@@ -404,6 +444,8 @@ function Workspace({ user, onLogout }: { user: User; onLogout(): void }) {
         <div className="resizer resizer-map" role="separator" aria-orientation="horizontal" aria-label="Resize map height" tabIndex={0}
           onPointerDown={startResize('map')} onKeyDown={nudge('map')}><i /></div>
 
+        <MapLayers streets={streets} onStreets={() => setStreets((v) => !v)}
+          locating={locating} located={!!userLocation} onLocate={locate} />
         <div className="zoom">
           <button aria-label="Zoom in" onClick={() => mapRef.current?.zoomIn()}>+</button>
           <button aria-label="Zoom out" onClick={() => mapRef.current?.zoomOut()}>−</button>
