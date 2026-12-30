@@ -6,6 +6,8 @@ import { ClassSheet, ProjectDrawer } from './components/Sheets'
 import { SearchBox } from './components/SearchBox'
 import { MapLayers } from './components/MapLayers'
 import { SiteFooter, useFooterVisible } from './components/SiteFooter'
+import { ThemeToggle } from './components/ThemeToggle'
+import { useTheme } from './theme'
 import { DEFAULT_BOUNDARY, SidePanel, type BoundaryStyle } from './components/SidePanel'
 import { KENYA_BBOX, collectionBBox, containsPoint } from './geo'
 import { SyncQueue, loadPending, newOperationId } from './sync'
@@ -94,7 +96,12 @@ function Workspace({ user, onLogout }: { user: User; onLogout(): void }) {
   }
 
   // Boundary line style and pane sizes are per-device preferences.
-  const [boundary, setBoundary] = useState<BoundaryStyle>(() => stored(BOUNDARY_KEY, DEFAULT_BOUNDARY))
+  const [boundary, setBoundary] = useState<BoundaryStyle>(() => {
+    const b = stored(BOUNDARY_KEY, DEFAULT_BOUNDARY)
+    // The old default ink colour now means "follow the theme".
+    return b.colour === '#2a241e' ? { ...b, colour: 'auto' } : b
+  })
+  const [theme, setTheme] = useTheme()
   useEffect(() => { localStorage.setItem(BOUNDARY_KEY, JSON.stringify(boundary)) }, [boundary])
   const [panes, setPanes] = useState<Panes>(() => stored(PANES_KEY, DEFAULT_PANES))
   useEffect(() => { localStorage.setItem(PANES_KEY, JSON.stringify(panes)) }, [panes])
@@ -395,6 +402,7 @@ function Workspace({ user, onLogout }: { user: User; onLogout(): void }) {
         <button className={`save save-${saveState}`} onClick={() => saveState === 'failed' || saveState === 'delayed' ? queue.current?.retry() : undefined} title={pendingCount ? `${pendingCount} change(s) not yet saved` : undefined}>
           <i />{SAVE_LABEL[saveState]}
         </button>
+        <ThemeToggle theme={theme} onChange={setTheme} />
       </header>
 
       <section className="intro">
@@ -430,6 +438,7 @@ function Workspace({ user, onLogout }: { user: User; onLogout(): void }) {
           boundary={boundary}
           streets={streets}
           userLocation={userLocation}
+          theme={theme}
         />
         {hover && <div className="hover-chip">{hover}</div>}
         {toast && <div className="toast" role="status">{toast}</div>}

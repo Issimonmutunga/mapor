@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { PALETTES, isHex } from '../palettes'
 import { useFavourites } from '../favourites'
+import { LEAF, MAP_THEMES, lowOnMap, useTheme } from '../theme'
 import type { MapClass } from '../types'
 
 export type BoundaryStyle = { width: number; colour: string }
-export const DEFAULT_BOUNDARY: BoundaryStyle = { width: 1.6, colour: '#2a241e' }
-const BOUNDARY_COLOURS = ['#2a241e', '#6b4f35', '#b5763a', '#6f7d22', '#8d8774', '#ffffff']
+/** colour 'auto' follows the theme: pale lines on the dark map, teal on the light one. */
+export const DEFAULT_BOUNDARY: BoundaryStyle = { width: 1.6, colour: 'auto' }
+const BOUNDARY_COLOURS = ['#10383a', LEAF.slate, LEAF.sage, LEAF.olive, LEAF.gold, LEAF.pale]
 
 type Props = {
   stats: { here: number; total: number; placeName: string; project: number; classes: number }
@@ -25,6 +27,8 @@ export function SidePanel(p: Props) {
   const colours = PALETTES.find((x) => x.name === palette)!.colours
   const used = new Set(p.classes.map((c) => c.colour_hex.toLowerCase()))
   const fav = useFavourites()
+  const [theme] = useTheme()
+  const lowTitle = (c: string) => (lowOnMap(c, theme) ? ' (hard to see on this map)' : '')
   const [editingFavs, setEditingFavs] = useState(false)
   const picker = useRef<HTMLInputElement>(null)
   // Native "change" fires once when the picker closes (React's onChange fires while dragging).
@@ -82,7 +86,7 @@ export function SidePanel(p: Props) {
           {!editingFavs && (
             <label className="swatch add-fav" title="Add a colour to favourites">
               <span aria-hidden="true">+</span>
-              <input ref={picker} type="color" defaultValue="#8a5a34" aria-label="Add a colour to favourites" />
+              <input ref={picker} type="color" defaultValue="#daa112" aria-label="Add a colour to favourites" />
             </label>
           )}
         </div>
@@ -96,8 +100,8 @@ export function SidePanel(p: Props) {
         <div className="swatches side-swatches">
           {colours.map((c) => (
             <span key={c} className="swatch-wrap">
-              <button className={`swatch ${used.has(c.toLowerCase()) ? 'used' : ''}`} style={{ background: c }}
-                title={`New class in ${c}`} aria-label={`New class in ${c}`} onClick={() => p.onNewClass(c)} />
+              <button className={`swatch ${used.has(c.toLowerCase()) ? 'used' : ''} ${lowOnMap(c, theme) ? 'low' : ''}`} style={{ background: c }}
+                title={`New class in ${c}${lowTitle(c)}`} aria-label={`New class in ${c}${lowTitle(c)}`} onClick={() => p.onNewClass(c)} />
               <button className={`star ${fav.has(c) ? 'on' : ''}`} aria-pressed={fav.has(c)}
                 aria-label={fav.has(c) ? `Remove ${c} from favourites` : `Add ${c} to favourites`}
                 title={fav.has(c) ? 'Remove from favourites' : 'Add to favourites'} onClick={() => fav.toggle(c)}>
@@ -118,12 +122,14 @@ export function SidePanel(p: Props) {
           <output>{p.boundary.width.toFixed(1)}</output>
         </label>
         <div className="swatches side-swatches">
+          <button className={`swatch sm auto ${p.boundary.colour === 'auto' ? 'on' : ''}`} style={{ background: MAP_THEMES[theme].line }}
+            title="Automatic: follows the theme" aria-label="Automatic boundary colour" onClick={() => p.onBoundary({ ...p.boundary, colour: 'auto' })}>A</button>
           {BOUNDARY_COLOURS.map((c) => (
             <button key={c} className={`swatch sm ${p.boundary.colour === c ? 'on' : ''}`} style={{ background: c }}
               aria-label={`Boundary colour ${c}`} onClick={() => p.onBoundary({ ...p.boundary, colour: c })} />
           ))}
           <label className="swatch sm custom" title="Custom colour">
-            <input type="color" value={isHex(p.boundary.colour) ? p.boundary.colour : '#000000'} aria-label="Custom boundary colour"
+            <input type="color" value={isHex(p.boundary.colour) ? p.boundary.colour : MAP_THEMES[theme].line} aria-label="Custom boundary colour"
               onChange={(e) => p.onBoundary({ ...p.boundary, colour: e.target.value })} />
           </label>
         </div>

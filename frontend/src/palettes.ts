@@ -1,5 +1,7 @@
 // A palette only offers colours. A class is a named object the user creates and assigns.
 export const PALETTES: { name: string; colours: string[] }[] = [
+  // Mapor's own palette, plus tints that stay visible on both the dark and light maps.
+  { name: 'Leaf', colours: ['#daa112', '#809276', '#666e51', '#768886', '#e8c766', '#b5c2a8', '#c46f3c', '#10383a'] },
   { name: 'Earth', colours: ['#6f7d22', '#a8a03c', '#d3b26a', '#b5763a', '#8a5a34', '#5c4030', '#c7b9a3'] },
   { name: 'Ocean', colours: ['#d4f1f4', '#9ad9e0', '#5bb8c9', '#2f8fb0', '#1d6a8f', '#14476b', '#0b2a45'] },
   { name: 'Minimal', colours: ['#f4f4ef', '#d9d9d2', '#a8a8a0', '#76766f', '#4a4a45', '#1f1f1c'] },

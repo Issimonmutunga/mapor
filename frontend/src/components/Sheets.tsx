@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { api } from '../api'
 import { PALETTES, isHex } from '../palettes'
 import { useFavourites } from '../favourites'
+import { lowOnMap, useTheme } from '../theme'
 import type { MapClass, Project, User } from '../types'
 
 export function Sheet({ title, onClose, children, side = 'bottom' }: { title: string; onClose(): void; children: ReactNode; side?: 'bottom' | 'left' }) {
@@ -30,6 +31,7 @@ function ClassForm({ initial, startColour, used, onSave, onCancel }: { initial?:
   const [error, setError] = useState('')
   const fav = useFavourites()
   const FAV = 'Favourites'
+  const [theme] = useTheme()
   const colours = palette === FAV ? fav.list : PALETTES.find((p) => p.name === palette)!.colours
 
   const submit = async () => {
@@ -64,7 +66,9 @@ function ClassForm({ initial, startColour, used, onSave, onCancel }: { initial?:
         </div>
         <div className="swatches">
           {colours.map((c) => (
-            <button key={c} className={`swatch ${d.colour_hex === c ? 'on' : ''}`} style={{ background: c }} aria-label={c} onClick={() => setD({ ...d, colour_hex: c })} />
+            <button key={c} className={`swatch ${d.colour_hex === c ? 'on' : ''} ${lowOnMap(c, theme) ? 'low' : ''}`} style={{ background: c }}
+              aria-label={lowOnMap(c, theme) ? `${c} (hard to see on this map)` : c} title={lowOnMap(c, theme) ? 'Hard to see on this map' : c}
+              onClick={() => setD({ ...d, colour_hex: c })} />
           ))}
           <label className="hex">
             <span className="dot" style={{ background: isHex(d.colour_hex) ? d.colour_hex : 'transparent' }} />
@@ -82,6 +86,7 @@ function ClassForm({ initial, startColour, used, onSave, onCancel }: { initial?:
         <span>Description (optional)</span>
         <textarea rows={2} maxLength={300} value={d.description} onChange={(e) => setD({ ...d, description: e.target.value })} />
       </label>
+      {lowOnMap(d.colour_hex, theme) && <p className="hint warn">This colour is hard to see on the {theme} map. Pick a lighter{theme === 'light' ? ' or darker' : ''} one, or keep it if you mostly use the other theme.</p>}
       {error && <p className="error">{error}</p>}
       <div className="row-end">
         <button className="btn ghost" onClick={onCancel}>Cancel</button>

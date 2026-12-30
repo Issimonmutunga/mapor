@@ -5,24 +5,11 @@ import { useEffect, useRef } from 'react'
 import type { Feature, MultiPolygon, Polygon, Position } from 'geojson'
 import { KENYA_BBOX } from '../geo'
 import type { UnitCollection } from '../types'
+import { MAP_THEMES, RELIEF, RELIEF_SHADE, type Theme } from '../theme'
 
 // Open elevation tiles (Mapzen terrain, hosted on AWS Open Data). Terrarium-encoded RGB.
 const DEM = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'
 const DEM_ATTRIBUTION = 'Terrain: <a href="https://registry.opendata.aws/terrain-tiles/">Mapzen / AWS Terrain Tiles</a>'
-
-export const PAPER = '#fbf4f1'
-
-// Elevation ramp in metres: dry lowlands are sand, highlands turn olive, peaks go pale.
-export const RELIEF_STOPS: [number, string][] = [
-  [0, '#efe3d2'],
-  [400, '#e2cfac'],
-  [900, '#cdb37c'],
-  [1500, '#a59b5a'],
-  [2100, '#7f8045'],
-  [2900, '#5f6239'],
-  [4000, '#8d8774'],
-  [5200, '#f1ece6'],
-]
 
 /** A world-sized polygon with Kenya cut out: paints everything outside the country as paper. */
 function maskOutside(outline: UnitCollection): Feature<Polygon> {
@@ -36,12 +23,15 @@ function maskOutside(outline: UnitCollection): Feature<Polygon> {
   return { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [world, ...holes] } }
 }
 
-export function ReliefMap({ outline, counties }: { outline: UnitCollection | null; counties: UnitCollection | null }) {
+export function ReliefMap({ outline, counties, theme }: { outline: UnitCollection | null; counties: UnitCollection | null; theme: Theme }) {
   const el = useRef<HTMLDivElement>(null)
   const map = useRef<MLMap | null>(null)
 
   useEffect(() => {
     if (!outline) return
+    const t = theme
+    const paper = MAP_THEMES[t].bg
+    const shade = RELIEF_SHADE[t]
     const m = new maplibregl.Map({
       container: el.current!,
       bounds: KENYA_BBOX,
@@ -63,23 +53,23 @@ export function ReliefMap({ outline, counties }: { outline: UnitCollection | nul
         },
         terrain: { source: 'terrain', exaggeration: 2.2 },
         layers: [
-          { id: 'paper', type: 'background', paint: { 'background-color': PAPER } },
+          { id: 'paper', type: 'background', paint: { 'background-color': paper } },
           {
             id: 'relief', type: 'color-relief', source: 'dem',
-            paint: { 'color-relief-color': ['interpolate', ['linear'], ['elevation'], ...RELIEF_STOPS.flat()] },
+            paint: { 'color-relief-color': ['interpolate', ['linear'], ['elevation'], ...RELIEF[t].flat()] },
           },
           {
             id: 'shade', type: 'hillshade', source: 'dem',
             paint: {
               'hillshade-exaggeration': 0.7,
-              'hillshade-shadow-color': '#5a4636',
-              'hillshade-highlight-color': '#fff8ee',
-              'hillshade-accent-color': '#6b4f35',
+              'hillshade-shadow-color': shade.shadow,
+              'hillshade-highlight-color': shade.highlight,
+              'hillshade-accent-color': shade.accent,
               'hillshade-illumination-direction': 315,
             },
           },
-          { id: 'county-line', type: 'line', source: 'counties', paint: { 'line-color': '#fffaf3', 'line-opacity': 0.3, 'line-width': 0.6 } },
-          { id: 'mask', type: 'fill', source: 'mask', paint: { 'fill-color': PAPER } },
+          { id: 'county-line', type: 'line', source: 'counties', paint: { 'line-color': shade.county, 'line-opacity': 0.3, 'line-width': 0.6 } },
+          { id: 'mask', type: 'fill', source: 'mask', paint: { 'fill-color': paper } },
         ],
       },
     })
@@ -98,7 +88,8 @@ export function ReliefMap({ outline, counties }: { outline: UnitCollection | nul
     observer.observe(el.current!)
 
     return () => { observer.disconnect(); m.remove(); map.current = null }
-  }, [outline, counties])
+    // Rebuilt on theme change: layers draped on 3D terrain don't repaint reliably when recoloured in place.
+  }, [outline, counties, theme])
 
   return <div ref={el} className="relief-canvas" role="img" aria-label="Three-dimensional relief map of Kenya" />
 }

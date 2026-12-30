@@ -5,8 +5,9 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 're
 import { KENYA_BBOX, collectionBBox, type BBox } from '../geo'
 import type { Mode, UnitCollection } from '../types'
 import type { BoundaryStyle } from './SidePanel'
+import { MAP_THEMES, readTheme, type Theme } from '../theme'
 
-const BG = '#fbf4f1'
+const BG = MAP_THEMES[readTheme()].bg
 const DEM = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'
 const EMPTY: UnitCollection = { type: 'FeatureCollection', features: [] }
 const STREET_CLASSES = ['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'minor', 'service']
@@ -63,6 +64,7 @@ type Props = {
   boundary: BoundaryStyle
   streets: boolean
   userLocation: UserLocation | null
+  theme: Theme
 }
 
 export const MapView = forwardRef<MapHandle, Props>(function MapView(props, ref) {
@@ -321,34 +323,61 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(props, ref)
   useEffect(() => {
     const m = map.current
     if (!m || !ready.current) return
-    const { width, colour } = props.boundary
+    const { width } = props.boundary
+    const t = MAP_THEMES[props.theme]
+    const colour = props.boundary.colour === 'auto' ? t.line : props.boundary.colour
     m.setPaintProperty('constituency-line', 'line-width', width)
     m.setPaintProperty('constituency-line', 'line-color', colour)
     m.setPaintProperty('county-line', 'line-width', width * 1.5)
     m.setPaintProperty('county-line', 'line-color', colour)
     m.setPaintProperty('constituency-current', 'line-width', width === 0 ? 0 : width + 0.8)
-    m.setPaintProperty('constituency-current', 'line-color', colour)
+    m.setPaintProperty('constituency-current', 'line-color', t.current)
     m.setFilter('constituency-current', ['==', ['get', 'unit_id'], props.currentConstituency ?? ''])
     // The current constituency shows its wards' codes instead of its own.
     m.setFilter('constituency-label', ['!=', ['get', 'unit_id'], props.currentConstituency ?? ''])
-  }, [props.boundary, props.currentConstituency, loaded])
+  }, [props.boundary, props.currentConstituency, props.theme, loaded])
 
-  // Streets on/off. The raster basemap fades out while streets show, so roads aren't drawn twice.
+  // Theme and streets: every painted colour follows the theme. Streets show under the boundaries;
+  // while they're on, ward colours turn translucent and the raster basemap fades out.
   useEffect(() => {
     const m = map.current
     if (!m || !ready.current) return
-    const v = props.streets ? 'visible' : 'none'
-    m.setLayoutProperty('streets-casing', 'visibility', v)
-    m.setLayoutProperty('streets', 'visibility', v)
-    m.setPaintProperty('osm', 'raster-opacity', props.streets ? 0.08 : 0.22)
-    // Let streets show through the ward colours while they're on.
-    const [washed, washedHover, filled, filledHover] = props.streets ? [0.15, 0.4, 0.62, 0.5] : [0.45, 0.7, 0.92, 0.75]
-    m.setPaintProperty('ward-fill', 'fill-opacity', [
+    const t = MAP_THEMES[props.theme]
+    const on = props.streets
+    const paint = (layer: string, prop: Parameters<MLMap['setPaintProperty']>[1], value: Parameters<MLMap['setPaintProperty']>[2]) => m.setPaintProperty(layer, prop, value)
+    paint('bg', 'background-color', t.bg)
+    paint('osm', 'raster-opacity', on ? t.osm.opacity * 0.4 : t.osm.opacity)
+    paint('osm', 'raster-brightness-min', t.osm.invert ? 1 : 0)
+    paint('osm', 'raster-brightness-max', t.osm.invert ? 0 : 1)
+    paint('shade', 'hillshade-shadow-color', t.shade.shadow)
+    paint('shade', 'hillshade-highlight-color', t.shade.highlight)
+    paint('shade', 'hillshade-accent-color', t.shade.accent)
+    paint('shade', 'hillshade-exaggeration', t.shade.exaggeration)
+    m.setLayoutProperty('streets-casing', 'visibility', on ? 'visible' : 'none')
+    m.setLayoutProperty('streets', 'visibility', on ? 'visible' : 'none')
+    paint('streets-casing', 'line-color', t.streetCasing)
+    paint('streets-casing', 'line-opacity', t.streetCasingOpacity)
+    paint('streets', 'line-color', t.street)
+    paint('streets', 'line-opacity', t.streetOpacity)
+    paint('constituency-fill', 'fill-color', t.dim)
+    paint('ward-line', 'line-color', t.wardLine)
+    paint('ward-selected', 'line-color', t.selected)
+    paint('ward-fill', 'fill-color', ['coalesce', ['feature-state', 'colour'], t.wash])
+    const [washed, washedHover] = on ? t.washOpacity.map((x) => x * 0.4) : t.washOpacity
+    const [filled, filledHover] = on ? [0.62, 0.5] : [0.92, 0.75]
+    paint('ward-fill', 'fill-opacity', [
       'case',
       ['==', ['feature-state', 'colour'], null], ['case', ['boolean', ['feature-state', 'hover'], false], washedHover, washed],
       ['boolean', ['feature-state', 'hover'], false], filledHover, filled,
     ])
-  }, [props.streets, loaded])
+    for (const id of ['county-label', 'ward-label']) paint(id, 'text-color', t.label)
+    paint('constituency-label', 'text-color', t.labelSoft)
+    for (const id of ['county-label', 'constituency-label', 'ward-label']) paint(id, 'text-halo-color', t.halo)
+    paint('me-accuracy', 'circle-color', t.me)
+    paint('me-accuracy', 'circle-stroke-color', t.me)
+    paint('me-dot', 'circle-color', t.me)
+    paint('me-dot', 'circle-stroke-color', t.bg)
+  }, [props.streets, props.theme, loaded])
 
   // User location marker.
   useEffect(() => {

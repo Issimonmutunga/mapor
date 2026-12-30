@@ -2,7 +2,9 @@ import { SiteFooter } from './SiteFooter'
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../api'
 import type { UnitCollection, User } from '../types'
-import { RELIEF_STOPS, ReliefMap } from './ReliefMap'
+import { ReliefMap } from './ReliefMap'
+import { RELIEF, useTheme } from '../theme'
+import { ThemeToggle } from './ThemeToggle'
 
 declare global {
   interface Window {
@@ -11,6 +13,7 @@ declare global {
 }
 
 export function Login({ config, onLogin }: { config: { google_client_id: string; dev_login: boolean }; onLogin(u: User): void }) {
+  const [theme, setTheme] = useTheme()
   const button = useRef<HTMLDivElement>(null)
   const [email, setEmail] = useState('')
   const [error, setError] = useState('')
@@ -45,13 +48,15 @@ export function Login({ config, onLogin }: { config: { google_client_id: string;
     return () => script.remove()
   }, [config.google_client_id])
 
-  const top = RELIEF_STOPS[RELIEF_STOPS.length - 1][0]
-  const ramp = `linear-gradient(to top, ${RELIEF_STOPS.map(([m, c]) => `${c} ${(m / top) * 100}%`).join(', ')})`
+  const stops = RELIEF[theme]
+  const top = stops[stops.length - 1][0]
+  const ramp = `linear-gradient(to top, ${stops.map(([m, c]) => `${c} ${(m / top) * 100}%`).join(', ')})`
 
   return (
     <main className="landing">
+      <ThemeToggle theme={theme} onChange={setTheme} className="on-landing" />
       <div className="landing-map">
-        <ReliefMap outline={outline} counties={counties} />
+        <ReliefMap outline={outline} counties={counties} theme={theme} />
         <div className="elevation" aria-label="Elevation legend in metres">
           <span>{top.toLocaleString()} m</span>
           <i style={{ background: ramp }} />
