@@ -7,6 +7,7 @@ import { SearchBox } from './components/SearchBox'
 import { MapLayers } from './components/MapLayers'
 import { SiteFooter, useFooterVisible } from './components/SiteFooter'
 import { ThemeToggle } from './components/ThemeToggle'
+import { AboutButton } from './components/About'
 import { useTheme } from './theme'
 import { DEFAULT_BOUNDARY, SidePanel, type BoundaryStyle } from './components/SidePanel'
 import { KENYA_BBOX, collectionBBox, containsPoint } from './geo'
@@ -402,7 +403,10 @@ function Workspace({ user, onLogout }: { user: User; onLogout(): void }) {
         <button className={`save save-${saveState}`} onClick={() => saveState === 'failed' || saveState === 'delayed' ? queue.current?.retry() : undefined} title={pendingCount ? `${pendingCount} change(s) not yet saved` : undefined}>
           <i />{SAVE_LABEL[saveState]}
         </button>
-        <ThemeToggle theme={theme} onChange={setTheme} />
+        <div className="nav-tools">
+          <AboutButton />
+          <ThemeToggle theme={theme} onChange={setTheme} />
+        </div>
       </header>
 
       <section className="intro">

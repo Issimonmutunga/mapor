@@ -5,6 +5,7 @@ import type { UnitCollection, User } from '../types'
 import { ReliefMap } from './ReliefMap'
 import { RELIEF, useTheme } from '../theme'
 import { ThemeToggle } from './ThemeToggle'
+import { AboutButton } from './About'
 
 declare global {
   interface Window {
@@ -54,7 +55,10 @@ export function Login({ config, onLogin }: { config: { google_client_id: string;
 
   return (
     <main className="landing">
-      <ThemeToggle theme={theme} onChange={setTheme} className="on-landing" />
+      <nav className="landing-nav" aria-label="Site">
+        <AboutButton />
+        <ThemeToggle theme={theme} onChange={setTheme} />
+      </nav>
       <div className="landing-map">
         <ReliefMap outline={outline} counties={counties} theme={theme} />
         <div className="elevation" aria-label="Elevation legend in metres">
@@ -88,10 +92,6 @@ export function Login({ config, onLogin }: { config: { google_client_id: string;
       </div>
 
 
-      <p className="credits">
-        Elevation · Mapzen / AWS Terrain Tiles<br />
-        Boundaries · geoBoundaries
-      </p>
       <SiteFooter className="on-landing" />
     </main>
   )
