@@ -398,16 +398,18 @@ function Workspace({ user, onLogout }: { user: User; onLogout(): void }) {
       </header>
 
       <section className="intro">
-        <p className="eyebrow">{countyProps ? `${countyProps.name} County · ${project?.project_name ?? ''}` : project?.project_name}</p>
+        <p className="eyebrow">{countyProps ? `${countyProps.name} County` : 'Kenya'}</p>
         <h1 ref={headingRef}>{title}</h1>
-        {geoError ? (
-          <p className="lede">{geoError}</p>
-        ) : (
-          <p className="lede">
-            {wardIds.length} wards. {mode === 'select' ? 'Tap wards to select them, then apply a class.' : 'Drag across wards to paint. Use two fingers to move the map.'}
-          </p>
-        )}
-        <button className="details" onClick={() => openClassSheet('classes')}>Classes <span aria-hidden>↗</span></button>
+        <div className="intro-meta">
+          <span><b>{wardIds.length}</b> wards</span>
+          {project && <span className="intro-project" title="Current project">{project.project_name}</span>}
+        </div>
+        <p className="lede">
+          {geoError || (mode === 'select' ? 'Tap wards to select them, then apply a class.' : 'Drag across wards to paint. Use two fingers to move the map.')}
+        </p>
+        <button className="details" onClick={() => openClassSheet('classes')}>
+          Classes <b>{classes.length}</b> <span aria-hidden>↗</span>
+        </button>
       </section>
 
       <main className="stage">

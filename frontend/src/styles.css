@@ -65,7 +65,7 @@ button:disabled { opacity: 0.4; cursor: default; }
 /* Short phones: keep the map big, drop secondary text. */
 @media (max-width: 959px) and (max-height: 760px) {
   .intro .lede { display: none; }
-  .intro h1 { margin-bottom: 4px; }
+  .intro h1 { margin-bottom: 8px; }
   .stats span { font-size: 10.5px; }
 }
 
@@ -75,7 +75,15 @@ button:disabled { opacity: 0.4; cursor: default; }
   -webkit-text-stroke: var(--head-stroke) currentColor;
   text-transform: uppercase; letter-spacing: 0.02em; margin: 0 0 12px; overflow-wrap: normal; white-space: normal;
 }
-.details { margin-top: 8px; font: 600 12px var(--label); letter-spacing: 0.14em; text-transform: uppercase; display: inline-flex; gap: 8px; }
+.intro-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; padding: 10px 0; margin-bottom: 10px;
+  border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+.intro-meta b { color: var(--ink); font-weight: 600; }
+.intro-project { position: relative; padding-left: 14px; color: var(--ink); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.intro-project::before { content: ''; position: absolute; left: 0; top: 50%; width: 4px; height: 4px; margin-top: -2px; border-radius: 50%; background: var(--muted); }
+.details { margin-top: 14px; height: 36px; padding: 0 14px; border: 1px solid var(--line); font: 600 11.5px var(--label); letter-spacing: 0.12em;
+  text-transform: uppercase; display: inline-flex; align-items: center; gap: 10px; color: var(--ink); }
+.details:hover { border-color: var(--ink); }
+.details b { font-weight: 600; color: var(--muted); letter-spacing: 0; }
 .details span { color: var(--ochre); }
 
 .stage { grid-column: 1 / -1; position: relative; min-height: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
@@ -331,8 +339,11 @@ input:focus, textarea:focus { outline: none; border-color: var(--ink); }
   .save { grid-column: 4 / 6; justify-self: end; padding-right: 22px; }
 
   .intro { grid-column: 2; grid-row: 2; align-self: end; padding: 0 28px 40px; }
-  .intro h1 { font-size: clamp(4.6rem, 6.4vw, 7.4rem); }
-  .lede { font-size: 13.5px; }
+  .intro h1 { font-size: clamp(4.6rem, 6.4vw, 7.4rem); margin-bottom: 18px; }
+  .intro .eyebrow { margin-bottom: 14px; }
+  .intro-meta { padding: 12px 0; margin-bottom: 16px; }
+  .lede { font-size: 13.5px; line-height: 1.6; }
+  .details { margin-top: 22px; }
 
   .stage { grid-column: 3; grid-row: 2; border: 0; }
   .side { grid-column: 4 / 6; grid-row: 2 / 4; border-top: 0; padding: 8px 22px 24px; overflow-y: auto; min-height: 0;
