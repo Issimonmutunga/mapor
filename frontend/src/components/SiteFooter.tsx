@@ -23,7 +23,7 @@ export function useFooterVisible(): [boolean, (v: boolean) => void] {
 export function SiteFooter({ className = '', onHide }: { className?: string; onHide?(): void }) {
   return (
     <footer className={`site-footer ${className}`}>
-      <span>Mapor 2026</span>
+      <span><a className="brand-link" href="/" title="Mapor: back to the start">Mapor</a> 2026</span>
       <span className="site-footer-end">
         <a href="https://simonmapper.co.ke" target="_blank" rel="noopener noreferrer">
           designed by <span className="light">simon</span> <b>maps</b>

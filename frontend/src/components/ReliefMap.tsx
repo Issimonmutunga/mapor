@@ -1,4 +1,4 @@
-import * as maplibregl from 'maplibre-gl'
+import { maplibregl } from '../maplibre'
 import type { Map as MLMap } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { useEffect, useRef } from 'react'

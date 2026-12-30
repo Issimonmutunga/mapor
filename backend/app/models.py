@@ -49,5 +49,9 @@ class GoogleLogin(BaseModel):
     credential: str = Field(min_length=10, max_length=4096)
 
 
+class GoogleCode(BaseModel):
+    code: str = Field(min_length=10, max_length=2048)
+
+
 class DevLogin(BaseModel):
     email: str = Field(pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$", max_length=120)

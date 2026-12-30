@@ -1,4 +1,4 @@
-import * as maplibregl from 'maplibre-gl'
+import { maplibregl } from '../maplibre'
 import type { GeoJSONSource, Map as MLMap, MapMouseEvent, MapTouchEvent, SymbolLayerSpecification } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'

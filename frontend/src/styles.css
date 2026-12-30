@@ -128,7 +128,7 @@ button:disabled { opacity: 0.4; cursor: default; }
 .maplibregl-ctrl-scale { background: transparent; border: 1px solid rgba(var(--ink-rgb), 0.45); border-top: 0; color: var(--muted); font: 500 10px var(--label); padding: 0 4px; }
 .maplibregl-ctrl-attrib.maplibregl-compact { min-height: 22px; border-radius: 11px; }
 .maplibregl-ctrl-attrib-button { width: 22px !important; height: 22px !important; border-radius: 50% !important; outline: none;
-  background-color: transparent !important; background-size: 14px; opacity: 0.6; }
+  background-color: transparent !important; background-size: 14px !important; background-repeat: no-repeat !important; background-position: center !important; opacity: 0.6; }
 [data-theme='dark'] .maplibregl-ctrl-attrib-button { filter: invert(1); }
 .maplibregl-ctrl-attrib-button:focus-visible { box-shadow: 0 0 0 2px var(--accent) !important; }
 .maplibregl-ctrl-attrib-button:hover { opacity: 1; }
@@ -482,3 +482,24 @@ input:focus, textarea:focus { outline: none; border-color: var(--ink); }
 .swatch.low::after { content: ''; position: absolute; right: -3px; top: -3px; width: 7px; height: 7px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 0 1.5px var(--panel); }
 .swatch.auto { font: 700 10px var(--label); color: var(--bg); display: grid; place-items: center; }
 .hint.warn { color: var(--danger); }
+
+/* ---- brand: Mapor's name/mark always leads back to the start ------------ */
+.brand { color: inherit; text-decoration: none; }
+.brand-word:hover { color: var(--ink); }
+.brand-mark { display: grid; place-items: center; flex: none; border-radius: 6px; }
+.brand-mark:hover svg rect { fill: var(--ink); }
+.brand-mark:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.topbar-start { display: flex; align-items: center; gap: 12px; flex: none; }
+@media (min-width: 960px) { .topbar-start { grid-column: 1; justify-self: center; gap: 14px; } }
+.site-footer a.brand-link { text-transform: none; font-weight: inherit; color: inherit; }
+.site-footer a.brand-link:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---- Mapor's own Google button: theme colours, Google's G on a pale tile -- */
+.google-btn { display: flex; align-items: center; gap: 14px; width: 100%; max-width: 420px; height: 52px; padding: 0 18px 0 6px;
+  border: 1px solid rgba(var(--ink-rgb), 0.38); background: rgba(var(--panel-rgb), 0.55); color: var(--ink);
+  font: 600 12.5px var(--label); letter-spacing: 0.12em; text-transform: uppercase; transition: border-color .15s, background .15s; }
+.google-btn:hover:not(:disabled) { border-color: var(--accent); background: var(--panel); }
+.google-btn:hover:not(:disabled) .g-mark { box-shadow: 0 0 0 2px var(--accent); }
+.google-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.google-btn:disabled { opacity: 0.55; cursor: progress; }
+.g-mark { width: 40px; height: 40px; display: grid; place-items: center; background: #fff; flex: none; transition: box-shadow .15s; }

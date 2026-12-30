@@ -23,6 +23,9 @@ class Settings(BaseSettings):
 
     # Google Sign-In (OAuth client ID of the web app). Empty disables Google login.
     google_client_id: str = ""
+    # OAuth client secret. Set it to use Mapor's own styled Google button (auth-code popup flow);
+    # empty keeps Google's standard button. Backend only, never sent to the browser.
+    google_client_secret: str = ""
 
     cors_origins: str = "http://localhost:5173"
     geo_dir: Path = BACKEND_DIR / "data" / "geo"

@@ -1,5 +1,7 @@
 import type { Assignment, MapClass, PlaceEntry, Project, UnitCollection, User } from './types'
 
+export type AuthConfig = { google_client_id: string; google_custom?: boolean; dev_login: boolean }
+
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
     super(message)
@@ -60,9 +62,10 @@ export async function waitForServer(onSlow: () => void, timeoutMs = 120_000): Pr
 }
 
 export const api = {
-  authConfig: () => request<{ google_client_id: string; dev_login: boolean }>('/auth/config'),
+  authConfig: () => request<AuthConfig>('/auth/config'),
   me: () => request<User>('/auth/me'),
   googleLogin: (credential: string) => post<User>('/auth/google', { credential }),
+  googleCode: (code: string) => post<User>('/auth/google-code', { code }),
   devLogin: (email: string) => post<User>('/auth/dev-login', { email }),
   logout: () => post('/auth/logout', {}),
 

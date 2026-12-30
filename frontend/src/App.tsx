@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { api, ApiError, waitForServer, type AssignmentResult } from './api'
+import { api, type AuthConfig, ApiError, waitForServer, type AssignmentResult } from './api'
 import { Login } from './components/Login'
 import { MapView, type MapHandle, type UserLocation } from './components/MapView'
 import { ClassSheet, ProjectDrawer } from './components/Sheets'
 import { SearchBox } from './components/SearchBox'
 import { LayersMenu } from './components/LayersMenu'
-import { HomeLink } from './components/HomeLink'
+import { Brand } from './components/Brand'
 import { SiteFooter, useFooterVisible } from './components/SiteFooter'
 import { ThemeToggle } from './components/ThemeToggle'
 import { AboutButton } from './components/About'
@@ -38,7 +38,7 @@ const SAVE_LABEL: Record<SaveState, string> = {
 }
 
 export default function App() {
-  const [config, setConfig] = useState<{ google_client_id: string; dev_login: boolean } | null>(null)
+  const [config, setConfig] = useState<AuthConfig | null>(null)
   const [user, setUser] = useState<User | null | undefined>(undefined)
   const [fatal, setFatal] = useState('')
   const [waking, setWaking] = useState(false)
@@ -393,7 +393,10 @@ function Workspace({ user, onLogout }: { user: User; onLogout(): void }) {
       <div className="gridlines" aria-hidden="true"><i /><i /><i /><i /></div>
 
       <header className="topbar">
-        <button className="burger" aria-label="Projects and settings" onClick={() => setSheet('projects')}><span /><span /></button>
+        <div className="topbar-start">
+          <Brand mark />
+          <button className="burger" aria-label="Projects and settings" onClick={() => setSheet('projects')}><span /><span /></button>
+        </div>
         <SearchBox places={places} onPick={pickPlace} />
         <nav className="tabs" aria-label="Places">
           <button className="tab" onClick={() => mapRef.current?.fit(KENYA_BBOX)}>Kenya</button>
@@ -409,7 +412,6 @@ function Workspace({ user, onLogout }: { user: User; onLogout(): void }) {
             locating={locating} located={!!userLocation} onLocate={locate} />
           <AboutButton />
           <ThemeToggle theme={theme} onChange={setTheme} />
-          <HomeLink />
         </div>
       </header>
 
