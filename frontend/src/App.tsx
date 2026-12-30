@@ -5,6 +5,7 @@ import { MapView, type MapHandle, type UserLocation } from './components/MapView
 import { ClassSheet, ProjectDrawer } from './components/Sheets'
 import { SearchBox } from './components/SearchBox'
 import { MapLayers } from './components/MapLayers'
+import { SiteFooter, useFooterVisible } from './components/SiteFooter'
 import { DEFAULT_BOUNDARY, SidePanel, type BoundaryStyle } from './components/SidePanel'
 import { KENYA_BBOX, collectionBBox, containsPoint } from './geo'
 import { SyncQueue, loadPending, newOperationId } from './sync'
@@ -135,6 +136,7 @@ function Workspace({ user, onLogout }: { user: User; onLogout(): void }) {
   const [hover, setHover] = useState<string | null>(null)
   const [toast, setToast] = useState('')
   const mapRef = useRef<MapHandle>(null)
+  const [footer, setFooter] = useFooterVisible()
 
   // ---- map layers ------------------------------------------------------
   const [streets, setStreets] = useState(() => localStorage.getItem('mapor.streets') === '1')
@@ -378,7 +380,7 @@ function Workspace({ user, onLogout }: { user: User; onLogout(): void }) {
   // ---- render -------------------------------------------------------
   const title = placeProps?.name ?? (geoError ? 'Kenya' : '…')
   return (
-    <div className="shell" style={{ '--left-w': `${panes.left}px`, '--right-w': `${panes.right}px`, '--map-h': `${panes.map}dvh` } as React.CSSProperties}>
+    <div className={`shell ${footer ? 'has-footer' : ''}`} style={{ '--left-w': `${panes.left}px`, '--right-w': `${panes.right}px`, '--map-h': `${panes.map}dvh` } as React.CSSProperties}>
       <div className="gridlines" aria-hidden="true"><i /><i /><i /><i /></div>
 
       <header className="topbar">
@@ -469,6 +471,8 @@ function Workspace({ user, onLogout }: { user: User; onLogout(): void }) {
         onBoundary={setBoundary}
       />
 
+      {footer && <SiteFooter className="in-shell" onHide={() => setFooter(false)} />}
+
       <footer className="toolbar">
         <div className="segmented" role="radiogroup" aria-label="Mode">
           <button role="radio" aria-checked={mode === 'select'} className={mode === 'select' ? 'on' : ''} onClick={() => setMode('select')}>Select</button>
@@ -503,6 +507,7 @@ function Workspace({ user, onLogout }: { user: User; onLogout(): void }) {
 
       {sheet === 'projects' && project && (
         <ProjectDrawer user={user} projects={projects} project={project} onClose={() => setSheet(null)} onSwitch={switchProject} onLogout={onLogout}
+          footerHidden={!footer} onShowFooter={() => setFooter(true)}
           onCreated={(p) => { setProjects((ps) => [...ps, p]); switchProject(p) }}
           onRenamed={(p) => { setProjects((ps) => ps.map((x) => (x.project_id === p.project_id ? p : x))); setProject(p) }} />
       )}

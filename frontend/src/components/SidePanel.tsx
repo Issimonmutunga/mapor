@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { PALETTES, isHex } from '../palettes'
 import { useFavourites } from '../favourites'
-import { SiteFooter } from './SiteFooter'
 import type { MapClass } from '../types'
 
 export type BoundaryStyle = { width: number; colour: string }
@@ -130,7 +129,6 @@ export function SidePanel(p: Props) {
         </div>
         <button className="link" onClick={() => p.onBoundary(DEFAULT_BOUNDARY)}>Reset</button>
       </section>
-      <SiteFooter />
     </aside>
   )
 }

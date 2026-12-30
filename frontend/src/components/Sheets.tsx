@@ -161,6 +161,8 @@ export function ProjectDrawer(props: {
   onRenamed(p: Project): void
   onLogout(): void
   onClose(): void
+  footerHidden?: boolean
+  onShowFooter?(): void
 }) {
   const [name, setName] = useState('')
   const create = async () => {
@@ -198,6 +200,7 @@ export function ProjectDrawer(props: {
 
       <div className="drawer-foot">
         <span>{props.user.email}</span>
+        {props.footerHidden && <button className="link" onClick={props.onShowFooter}>Show footer</button>}
         <button className="link" onClick={props.onLogout}>Sign out</button>
       </div>
     </Sheet>
