@@ -55,3 +55,22 @@ class GoogleCode(BaseModel):
 
 class DevLogin(BaseModel):
     email: str = Field(pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$", max_length=120)
+
+
+REF = r"^[A-Za-z0-9_-]{8,64}$"
+
+
+class TestTopUp(BaseModel):
+    pack_id: str = Field(min_length=1, max_length=32)
+    reference: str = Field(pattern=REF)
+
+
+class MapExport(BaseModel):
+    constituency_id: str = Field(min_length=1, max_length=64, pattern=r"^[a-z0-9-]+$")
+    export_id: str = Field(pattern=REF)
+    title: str = Field(default="", max_length=60)
+    subtitle: str = Field(default="", max_length=80)
+    style: str = Field(default="light", pattern="^(light|dark)$")
+    labels: str = Field(default="names", pattern="^(names|codes)$")
+
+    _c = field_validator("title", "subtitle")(_clean)

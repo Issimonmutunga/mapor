@@ -6,6 +6,8 @@ import { ClassSheet, ProjectDrawer } from './components/Sheets'
 import { SearchBox } from './components/SearchBox'
 import { LayersMenu } from './components/LayersMenu'
 import { Brand } from './components/Brand'
+import { MapDownload } from './components/MapDownload'
+import { CreditsPage } from './components/CreditsPage'
 import { SiteFooter, useFooterVisible } from './components/SiteFooter'
 import { ThemeToggle } from './components/ThemeToggle'
 import { AboutButton } from './components/About'
@@ -15,7 +17,7 @@ import { KENYA_BBOX, collectionBBox, containsPoint } from './geo'
 import { SyncQueue, loadPending, newOperationId } from './sync'
 import type { MapClass, Mode, PlaceEntry, Project, SaveState, UnitCollection, User } from './types'
 
-type SheetName = 'classes' | 'new-class' | 'projects' | null
+type SheetName = 'classes' | 'new-class' | 'projects' | 'download' | null
 const LAST_PROJECT = 'mapor.project'
 const LAST_PLACE = 'mapor.constituency'
 const DEFAULT_PLACE = 'kasarani'
@@ -58,6 +60,7 @@ export default function App() {
   if (user === undefined || !config)
     return <div className="splash">MAPOR{waking && <small>Waking the server, this can take a minute…</small>}</div>
   if (!user) return <Login config={config} onLogin={setUser} />
+  if (window.location.pathname.replace(/\/+$/, '') === '/credits') return <CreditsPage />
   return <Workspace user={user} onLogout={async () => { await api.logout(); setUser(null) }} />
 }
 
@@ -431,6 +434,14 @@ function Workspace({ user, onLogout }: { user: User; onLogout(): void }) {
       </section>
 
       <main className="stage">
+        {place && project && (
+          <button className="map-download" onClick={() => setSheet('download')} title="Download this map as a poster">
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14" />
+            </svg>
+            <span>Download map</span>
+          </button>
+        )}
         <MapView
           ref={mapRef}
           counties={counties}
@@ -529,6 +540,10 @@ function Workspace({ user, onLogout }: { user: User; onLogout(): void }) {
           footerHidden={!footer} onShowFooter={() => setFooter(true)}
           onCreated={(p) => { setProjects((ps) => [...ps, p]); switchProject(p) }}
           onRenamed={(p) => { setProjects((ps) => ps.map((x) => (x.project_id === p.project_id ? p : x))); setProject(p) }} />
+      )}
+      {sheet === 'download' && project && place && (
+        <MapDownload project={project} placeId={place} placeName={title} theme={theme}
+          unsaved={saveState !== 'idle' && saveState !== 'saved'} onClose={() => setSheet(null)} />
       )}
       {(sheet === 'classes' || sheet === 'new-class') && project && (
         <ClassSheet

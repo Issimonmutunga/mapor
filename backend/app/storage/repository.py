@@ -38,6 +38,10 @@ class Storage(Protocol):
     def delete_class(self, class_id: str, user_id: str) -> int: ...
     def get_assignments(self, project_id: str) -> list[Row]: ...
     def apply_assignment_operations(self, project_id: str, user_id: str, operations: list[dict]) -> dict: ...
+    def credit_balance(self, user_id: str) -> int: ...
+    def credit_history(self, user_id: str, limit: int = 30) -> list[Row]: ...
+    def add_credits(self, user_id: str, amount: int, kind: str, reference: str) -> tuple[Row, bool]: ...
+    def spend_credits(self, user_id: str, amount: int, reference: str) -> tuple[Row, bool]: ...
 
 
 class Table:
@@ -77,6 +81,12 @@ class Table:
         self.backend.delete(self.name, indices)
         for i in sorted(indices, reverse=True):
             del self.rows[i]
+
+
+class InsufficientCredits(Exception):
+    def __init__(self, balance: int, needed: int):
+        super().__init__(f"Needs {needed} credit(s), balance is {balance}")
+        self.balance, self.needed = balance, needed
 
 
 class TabularStorage:
@@ -276,3 +286,55 @@ class TabularStorage:
                 "assignments": list(state.values()),
                 "removed": sorted(touched - set(state)),
             }
+
+    # ---- credits ------------------------------------------------------
+    # CREDIT_TRANSACTIONS is the ledger and the source of truth: the balance is the sum of a user's rows.
+    # WALLET mirrors the balance for people reading the sheet. Each (user, reference) is charged or
+    # credited at most once, so retries and double clicks never charge twice. Check-and-append runs
+    # under the storage lock in the single API process; Sheets itself offers no transactions.
+    def credit_balance(self, user_id: str) -> int:
+        return sum(int(r["amount"] or 0) for _, r in self.t["CREDIT_TRANSACTIONS"].find(user_id=user_id, status="ok"))
+
+    def credit_history(self, user_id: str, limit: int = 30) -> list[Row]:
+        rows = [dict(r) for _, r in self.t["CREDIT_TRANSACTIONS"].find(user_id=user_id)]
+        return sorted(rows, key=lambda r: r["created_at"], reverse=True)[:limit]
+
+    def _ledger(self, user_id: str, amount: int, kind: str, reference: str) -> tuple[Row, bool]:
+        ledger = self.t["CREDIT_TRANSACTIONS"]
+        existing = ledger.first(user_id=user_id, reference=reference, transaction_type=kind)
+        if existing:
+            return existing, False
+        row = {
+            "transaction_id": new_id("txn"), "user_id": user_id, "transaction_type": kind,
+            "amount": str(amount), "reference": reference, "status": "ok", "created_at": now_iso(),
+        }
+        ledger.append([row])
+        self._mirror_wallet(user_id)
+        return row, True
+
+    def _mirror_wallet(self, user_id: str) -> None:
+        wallet = self.t["WALLET"]
+        row = {"user_id": user_id, "balance": str(self.credit_balance(user_id)), "updated_at": now_iso()}
+        found = wallet.find(user_id=user_id)
+        if found:
+            wallet.update([(found[0][0], row)])
+        else:
+            wallet.append([row])
+
+    def add_credits(self, user_id: str, amount: int, kind: str, reference: str) -> tuple[Row, bool]:
+        """Record a top-up. Returns (row, created); a repeated reference returns the first row."""
+        if amount <= 0:
+            raise ValueError("amount must be positive")
+        with self.lock:
+            return self._ledger(user_id, amount, kind, reference)
+
+    def spend_credits(self, user_id: str, amount: int, reference: str) -> tuple[Row, bool]:
+        """Charge credits once per reference. Returns (row, charged_now); raises InsufficientCredits."""
+        with self.lock:
+            existing = self.t["CREDIT_TRANSACTIONS"].first(user_id=user_id, reference=reference, transaction_type="spend")
+            if existing:
+                return existing, False
+            balance = self.credit_balance(user_id)
+            if balance < amount:
+                raise InsufficientCredits(balance, amount)
+            return self._ledger(user_id, -amount, "spend", reference)

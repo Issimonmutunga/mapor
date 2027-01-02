@@ -4,7 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from .config import settings
-from .routers import auth, geography, projects
+from .routers import auth, credits, geography, maps, projects
 from .security import GuardMiddleware
 from .storage import get_storage
 
@@ -29,6 +29,8 @@ app.add_middleware(
 app.include_router(auth.router)
 app.include_router(geography.router)
 app.include_router(projects.router)
+app.include_router(credits.router)
+app.include_router(maps.router)
 
 
 @app.get("/api/health")

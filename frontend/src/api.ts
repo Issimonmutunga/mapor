@@ -2,6 +2,17 @@ import type { Assignment, MapClass, PlaceEntry, Project, UnitCollection, User } 
 
 export type AuthConfig = { google_client_id: string; google_custom?: boolean; dev_login: boolean }
 
+export type CreditPack = { pack_id: string; name: string; credits: number; price_kes: number }
+export type CreditTxn = { transaction_id: string; transaction_type: string; amount: string; reference: string; status: string; created_at: string }
+export type Wallet = {
+  balance: number; packs: CreditPack[]; map_download_cost: number
+  payments_enabled: boolean; test_topups: boolean; history: CreditTxn[]
+}
+export type MapExportOptions = {
+  constituency_id: string; export_id: string; title: string; subtitle: string
+  style: 'light' | 'dark'; labels: 'names' | 'codes'
+}
+
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
     super(message)
@@ -66,6 +77,11 @@ export const api = {
   me: () => request<User>('/auth/me'),
   googleLogin: (credential: string) => post<User>('/auth/google', { credential }),
   googleCode: (code: string) => post<User>('/auth/google-code', { code }),
+  wallet: () => request<Wallet>('/credits'),
+  testTopUp: (pack_id: string, reference: string) => post<{ balance: number }>('/credits/test-topup', { pack_id, reference }),
+  mapPreview: (projectId: string, o: MapExportOptions) => post<{ svg: string }>(`/projects/${projectId}/map/preview`, o),
+  mapDownload: (projectId: string, o: MapExportOptions) =>
+    post<{ svg: string; charged: boolean; balance: number }>(`/projects/${projectId}/map/download`, o),
   devLogin: (email: string) => post<User>('/auth/dev-login', { email }),
   logout: () => post('/auth/logout', {}),
 

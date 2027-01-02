@@ -5,10 +5,10 @@ import { useFavourites } from '../favourites'
 import { lowOnMap, useTheme } from '../theme'
 import type { MapClass, Project, User } from '../types'
 
-export function Sheet({ title, onClose, children, side = 'bottom' }: { title: string; onClose(): void; children: ReactNode; side?: 'bottom' | 'left' }) {
+export function Sheet({ title, onClose, children, side = 'bottom', wide = false }: { title: string; onClose(): void; children: ReactNode; side?: 'bottom' | 'left'; wide?: boolean }) {
   return (
     <div className="scrim" onClick={onClose}>
-      <section className={`sheet sheet-${side}`} role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()}>
+      <section className={`sheet sheet-${side} ${wide ? 'sheet-wide' : ''}`} role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()}>
         <header className="sheet-head">
           <h2>{title}</h2>
           <button className="icon-btn" onClick={onClose} aria-label="Close">✕</button>
@@ -249,6 +249,7 @@ export function ProjectDrawer(props: {
       <footer className="drawer-foot">
         <span className="drawer-user">Signed in as<b>{props.user.email}</b></span>
         <div className="drawer-actions">
+          <a className="link" href="/credits">Credits</a>
           {props.footerHidden && <button className="link" onClick={props.onShowFooter}>Show footer</button>}
           <button className="link" onClick={props.onLogout}>Sign out</button>
         </div>

@@ -55,10 +55,16 @@ Tests: `cd backend; .venv\Scripts\python -m pytest`
 - **Search** (top bar, or press `/`): place names are embedded as character n-gram vectors and ranked
   by cosine similarity, so typos and partial names still match. Codes match exactly. Runs in the browser.
 
+- **Poster download** (Download map, top right of the map): the server draws an SVG poster of the
+  current constituency in Mapor's Leaf palette. The preview is free, coarse and watermarked; the full
+  PNG (4800×3600) and SVG cost one credit, charged once per map (same map again is free).
+- **Credits** (`/credits`): packs are defined in `backend/app/credits.py`. `CREDIT_TRANSACTIONS` is the
+  ledger; every top-up and charge has a reference and is applied at most once.
+
 ## Deploying
 
 Free pilot setup (Vercel frontend, Render backend, Google Sheet storage): see [DEPLOY.md](DEPLOY.md).
 
 ## Not built yet
 
-Wallet, credits, M-Pesa and paid analytics (Phase 3); vector tiles; freehand polygon tool; backups job.
+A real payment provider for credit deposits (the credits ledger, packs and deposits page exist; only dev test top-ups add credits); paid analytics; vector tiles; freehand polygon tool; backups job.

@@ -84,3 +84,52 @@ def test_idempotent_save_conflict_and_class_delete(client):
 
     assert a.delete(f"/api/classes/{cid}", headers=H).json()["unclassified_units"] == 2
     assert a.get(f"/api/projects/{pid}/assignments").json() == []
+
+
+def _square(uid, name, x, y, level="ward", parent="k1"):
+    ring = [[x, y], [x + 0.1, y], [x + 0.1, y + 0.1], [x, y + 0.1], [x, y]]
+    return {"type": "Feature", "geometry": {"type": "Polygon", "coordinates": [ring]},
+            "properties": {"unit_id": uid, "name": name, "level": level, "parent_id": parent,
+                           "code": name[:3].upper(), "lx": x + 0.05, "ly": y + 0.05}}
+
+
+def _poster_geo():
+    geo = Path(os.environ["MAPOR_GEO_DIR"])
+    wards = [_square(f"w{i}", f"Ward {i}", 36.8 + i * 0.1, -1.3) for i in range(3)]
+    (geo / "wards" / "k1.geojson").write_text(json.dumps({"type": "FeatureCollection", "features": wards}))
+    consts = [_square("k1", "K", 36.8, -1.3, "constituency", ""), _square("k2", "Next Door", 37.1, -1.3, "constituency", "")]
+    (geo / "constituencies.geojson").write_text(json.dumps({"type": "FeatureCollection", "features": consts}))
+
+
+def test_credits_topup_is_idempotent_and_map_download_charges_once(client):
+    _poster_geo()
+    a = login(client, "a@x.org")
+    pid = a.post("/api/projects", json={"project_name": "P"}, headers=H).json()["project_id"]
+    body = {"constituency_id": "k1", "export_id": "exp_12345678", "title": "<b>T</b>"}
+
+    # Preview is free, watermarked, and escapes user text.
+    svg = a.post(f"/api/projects/{pid}/map/preview", json=body, headers=H).json()["svg"]
+    assert "PREVIEW" in svg and "<b>" not in svg
+
+    # No credits: refused. A repeated top-up reference adds credits once.
+    assert a.post(f"/api/projects/{pid}/map/download", json=body, headers=H).status_code == 402
+    for _ in range(2):
+        r = a.post("/api/credits/test-topup", json={"pack_id": "starter", "reference": "ref_00000001"}, headers=H)
+    assert r.json()["balance"] == 3
+
+    # Same map twice: charged once. Changed settings: charged again.
+    first = a.post(f"/api/projects/{pid}/map/download", json=body, headers=H).json()
+    again = a.post(f"/api/projects/{pid}/map/download", json=body, headers=H).json()
+    other = a.post(f"/api/projects/{pid}/map/download", json={**body, "style": "dark"}, headers=H).json()
+    assert (first["charged"], again["charged"], other["charged"]) == (True, False, True)
+    assert other["balance"] == 1 and "PREVIEW" not in first["svg"]
+
+
+def test_map_download_needs_project_owner(client):
+    _poster_geo()
+    a, b = login(client, "a@x.org"), login(client, "b@x.org")
+    pid = a.post("/api/projects", json={"project_name": "P"}, headers=H).json()["project_id"]
+    b.post("/api/credits/test-topup", json={"pack_id": "starter", "reference": "ref_00000002"}, headers=H)
+    body = {"constituency_id": "k1", "export_id": "exp_12345678"}
+    assert b.post(f"/api/projects/{pid}/map/download", json=body, headers=H).status_code in (403, 404)
+    assert b.get("/api/credits").json()["balance"] == 3
