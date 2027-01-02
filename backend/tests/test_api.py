@@ -133,3 +133,63 @@ def test_map_download_needs_project_owner(client):
     body = {"constituency_id": "k1", "export_id": "exp_12345678"}
     assert b.post(f"/api/projects/{pid}/map/download", json=body, headers=H).status_code in (403, 404)
     assert b.get("/api/credits").json()["balance"] == 3
+
+
+class _Resp:
+    def __init__(self, body, ok=True):
+        self._body, self.ok = body, ok
+
+    def json(self):
+        return self._body
+
+
+def _fake_paystack(monkeypatch, amount_factor=1):
+    """Stand-in for Paystack's API: remembers initialised transactions and reports them as paid."""
+    import app.paystack as ps
+    txns = {}
+
+    def post(url, json=None, **_):
+        txns[json["reference"]] = {**json, "amount": json["amount"] * amount_factor}
+        return _Resp({"status": True, "data": {"authorization_url": "https://checkout.paystack.com/x"}})
+
+    def get(url, **_):
+        t = txns.get(url.rsplit("/", 1)[-1])
+        if not t:
+            return _Resp({"status": False, "message": "Transaction reference not found"}, ok=False)
+        return _Resp({"status": True, "data": {"status": "success", "currency": t["currency"],
+                                               "amount": t["amount"], "metadata": t["metadata"]}})
+
+    monkeypatch.setattr(ps.requests, "post", post)
+    monkeypatch.setattr(ps.requests, "get", get)
+    monkeypatch.setattr(ps.settings, "paystack_secret_key", "sk_test_dummy")
+
+
+def test_paystack_deposit_credits_once_via_return_and_webhook(client, monkeypatch):
+    import hashlib, hmac
+    _fake_paystack(monkeypatch)
+    a = login(client, "a@x.org")
+    assert a.get("/api/credits").json()["payments_enabled"] is True
+    ref = a.post("/api/credits/paystack/start", json={"pack_id": "standard"}, headers=H).json()["reference"]
+
+    first = a.post("/api/credits/paystack/verify", json={"reference": ref}, headers=H).json()
+    again = a.post("/api/credits/paystack/verify", json={"reference": ref}, headers=H).json()
+    assert (first["credits_added"], again["credits_added"], again["balance"]) == (10, 0, 10)
+
+    raw = json.dumps({"event": "charge.success", "data": {"reference": ref}}).encode()
+    good = hmac.new(b"sk_test_dummy", raw, hashlib.sha512).hexdigest()
+    assert client.post("/api/credits/paystack/webhook", content=raw, headers={"x-paystack-signature": "bad"}).status_code == 401
+    assert client.post("/api/credits/paystack/webhook", content=raw, headers={"x-paystack-signature": good}).status_code == 200
+    assert a.get("/api/credits").json()["balance"] == 10  # webhook after return: still credited once
+
+    # Someone else can't claim this payment.
+    b = login(client, "b@x.org")
+    assert b.post("/api/credits/paystack/verify", json={"reference": ref}, headers=H).status_code == 400
+    assert b.get("/api/credits").json()["balance"] == 0
+
+
+def test_paystack_underpayment_adds_nothing(client, monkeypatch):
+    _fake_paystack(monkeypatch, amount_factor=0.5)
+    a = login(client, "a@x.org")
+    ref = a.post("/api/credits/paystack/start", json={"pack_id": "studio"}, headers=H).json()["reference"]
+    assert a.post("/api/credits/paystack/verify", json={"reference": ref}, headers=H).status_code == 400
+    assert a.get("/api/credits").json()["balance"] == 0

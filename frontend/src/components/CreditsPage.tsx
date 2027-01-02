@@ -19,21 +19,41 @@ export function CreditsPage() {
   const [flash, setFlash] = useState('')
 
   const load = () => api.wallet().then(setWallet).catch((e) => setError((e as Error).message))
-  useEffect(() => { load() }, [])
+
+  useEffect(() => {
+    // Back from Paystack's checkout: /credits?reference=… (Paystack also adds trxref). Confirm it on the server.
+    const q = new URLSearchParams(window.location.search)
+    const ref = q.get('reference') || q.get('trxref')
+    if (!ref) { load(); return }
+    window.history.replaceState(null, '', '/credits')
+    setBusy('verify')
+    api.paystackVerify(ref)
+      .then((r) => {
+        if (r.status === 'success') setFlash(r.credits_added ? `Payment received. ${r.credits_added} credits added.` : 'Payment received. Credits already added.')
+        else setError(r.status === 'abandoned' || r.status === 'failed' ? 'The payment was not completed. No money was taken.' : 'The payment is still processing. Your credits appear here once Paystack confirms it.')
+      })
+      .catch((e) => setError((e as Error).message))
+      .finally(() => { setBusy(''); load() })
+  }, [])
 
   const buy = async (p: CreditPack) => {
-    if (!wallet?.test_topups) return
+    if (!wallet) return
     setBusy(p.pack_id)
     setError('')
     try {
+      if (wallet.payments_enabled) {
+        const { authorization_url } = await api.paystackStart(p.pack_id)
+        window.location.assign(authorization_url)  // Paystack's checkout: card or M-Pesa
+        return
+      }
+      if (!wallet.test_topups) return
       await api.testTopUp(p.pack_id, newRef())
       await load()
       setFlash(`${p.credits} credits added.`)
     } catch (e) {
       setError((e as Error).message)
-    } finally {
-      setBusy('')
     }
+    setBusy('')
   }
 
   const cost = wallet?.map_download_cost ?? 1
@@ -67,6 +87,7 @@ export function CreditsPage() {
               : 'Payments open soon. Buying credits is not available yet.'}
           </p>
         )}
+        {busy === 'verify' && <p className="hint">Confirming your payment with Paystack…</p>}
         {flash && <p className="hint ok">{flash}</p>}
         {error && <p className="error">{error}</p>}
 
@@ -80,11 +101,15 @@ export function CreditsPage() {
               <p className="pack-each">{KES(Math.round(p.price_kes / (p.credits / cost)))} per map</p>
               <button className={`btn ${i === 1 ? 'primary' : ''}`} disabled={!wallet.payments_enabled && !wallet.test_topups || busy !== ''}
                 onClick={() => buy(p)}>
-                {busy === p.pack_id ? 'Adding…' : wallet.payments_enabled ? 'Buy' : wallet.test_topups ? 'Add (test)' : 'Opening soon'}
+                {busy === p.pack_id ? (wallet.payments_enabled ? 'Opening checkout…' : 'Adding…') : wallet.payments_enabled ? `Buy · ${KES(p.price_kes)}` : wallet.test_topups ? 'Add (test)' : 'Opening soon'}
               </button>
             </article>
           ))}
         </section>
+
+        {wallet?.payments_enabled && (
+          <p className="hint pay-note">Secure checkout by Paystack: pay by card or M-Pesa. Mapor never sees your card or M-Pesa PIN.</p>
+        )}
 
         <section className="credits-history" aria-label="Recent activity">
           <h3 className="eyebrow">Recent activity</h3>

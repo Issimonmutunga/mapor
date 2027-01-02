@@ -97,7 +97,9 @@ class GuardMiddleware(BaseHTTPMiddleware):
         if length and int(length) > settings.max_body_bytes:
             return JSONResponse({"detail": "Request too large"}, status_code=413)
 
-        if request.method in ("POST", "PATCH", "PUT", "DELETE") and request.headers.get("x-mapor") != "1":
+        # Paystack's webhook can't send X-Mapor; it is authenticated by its HMAC signature instead.
+        signed_webhook = request.url.path == "/api/credits/paystack/webhook"
+        if request.method in ("POST", "PATCH", "PUT", "DELETE") and not signed_webhook and request.headers.get("x-mapor") != "1":
             return JSONResponse({"detail": "Missing X-Mapor header"}, status_code=403)
 
         response = await call_next(request)

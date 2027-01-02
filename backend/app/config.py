@@ -27,6 +27,11 @@ class Settings(BaseSettings):
     # empty keeps Google's standard button. Backend only, never sent to the browser.
     google_client_secret: str = ""
 
+    # Paystack (credit deposits; cards and M-Pesa). Secret key stays on the backend. Empty: deposits closed.
+    paystack_secret_key: str = ""
+    # Public site address, for Paystack's return link. Defaults to the first CORS origin.
+    public_url: str = ""
+
     cors_origins: str = "http://localhost:5173"
     geo_dir: Path = BACKEND_DIR / "data" / "geo"
 
@@ -36,6 +41,10 @@ class Settings(BaseSettings):
     max_body_bytes: int = 256_000
     # Behind Vercel/Render the socket address is the proxy's; use X-Forwarded-For instead.
     trust_proxy: bool = False
+
+    @property
+    def site_url(self) -> str:
+        return (self.public_url or self.cors_origins.split(",")[0]).strip().rstrip("/")
 
     @property
     def is_dev(self) -> bool:

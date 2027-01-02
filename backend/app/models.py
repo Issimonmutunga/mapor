@@ -74,3 +74,11 @@ class MapExport(BaseModel):
     labels: str = Field(default="names", pattern="^(names|codes)$")
 
     _c = field_validator("title", "subtitle")(_clean)
+
+
+class PaystackStart(BaseModel):
+    pack_id: str = Field(min_length=1, max_length=32)
+
+
+class PaystackVerify(BaseModel):
+    reference: str = Field(pattern=r"^mapor_[a-f0-9]{20}$")

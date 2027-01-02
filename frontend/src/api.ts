@@ -79,6 +79,9 @@ export const api = {
   googleCode: (code: string) => post<User>('/auth/google-code', { code }),
   wallet: () => request<Wallet>('/credits'),
   testTopUp: (pack_id: string, reference: string) => post<{ balance: number }>('/credits/test-topup', { pack_id, reference }),
+  paystackStart: (pack_id: string) => post<{ authorization_url: string; reference: string }>('/credits/paystack/start', { pack_id }),
+  paystackVerify: (reference: string) =>
+    post<{ status: string; credits_added: number; balance: number }>('/credits/paystack/verify', { reference }),
   mapPreview: (projectId: string, o: MapExportOptions) => post<{ svg: string }>(`/projects/${projectId}/map/preview`, o),
   mapDownload: (projectId: string, o: MapExportOptions) =>
     post<{ svg: string; charged: boolean; balance: number }>(`/projects/${projectId}/map/download`, o),

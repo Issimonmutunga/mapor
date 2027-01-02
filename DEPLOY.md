@@ -76,6 +76,32 @@ Production has no email sign-in; users sign in with Google.
 3. Open the Vercel address, wait for the server to wake, sign in with Google, colour a ward,
    reload. The ward stays coloured and a row appears in the sheet's `ASSIGNMENTS` tab.
 
+## 6. Payments with Paystack (credit deposits)
+
+Credits are sold in packs on `/credits`; Paystack's hosted checkout takes cards and M-Pesa.
+Mapor never sees card numbers or M-Pesa PINs.
+
+1. Create a Paystack account at paystack.com for your Kenyan business. Until it is approved you can
+   use **test mode**.
+2. Paystack → **Settings → API Keys & Webhooks**:
+   - Copy the **Secret key** (`sk_test_…` in test mode).
+   - Set **Webhook URL** to `https://mapor.simonmapper.co.ke/api/credits/paystack/webhook`.
+   - Leave the callback URL empty: Mapor sends its own return link.
+3. Render → service → **Environment**:
+   | Key | Value |
+   |---|---|
+   | `MAPOR_PAYSTACK_SECRET_KEY` | the secret key |
+   | `MAPOR_PUBLIC_URL` | `https://mapor.simonmapper.co.ke` |
+   Save; Render redeploys. The packs on `/credits` now say **Buy** instead of **Opening soon**.
+4. Test with Paystack's test card or test M-Pesa number (shown on the test checkout). The balance
+   goes up and a **Deposit** line appears under Recent activity and in the sheet's
+   `CREDIT_TRANSACTIONS` tab.
+5. To take real money: once Paystack approves the account, switch the dashboard to **Live**, copy the
+   live secret key (`sk_live_…`) into `MAPOR_PAYSTACK_SECRET_KEY`, and set the same webhook URL on the
+   live side. Upgrade Vercel to Pro at the same time (Hobby is non-commercial).
+
+Pack sizes and prices are in `backend/app/credits.py`.
+
 ## Updating
 
 Push to `main`: Vercel and Render both redeploy automatically.

@@ -59,7 +59,8 @@ Tests: `cd backend; .venv\Scripts\python -m pytest`
   current constituency in Mapor's Leaf palette. The preview is free, coarse and watermarked; the full
   PNG (4800×3600) and SVG cost one credit, charged once per map (same map again is free).
 - **Credits** (`/credits`): packs are defined in `backend/app/credits.py`. `CREDIT_TRANSACTIONS` is the
-  ledger; every top-up and charge has a reference and is applied at most once.
+  ledger; every top-up and charge has a reference and is applied at most once. Deposits go through
+  Paystack (cards and M-Pesa), confirmed server-side on return and by the signed webhook; see DEPLOY.md.
 
 ## Deploying
 
@@ -67,4 +68,4 @@ Free pilot setup (Vercel frontend, Render backend, Google Sheet storage): see [D
 
 ## Not built yet
 
-A real payment provider for credit deposits (the credits ledger, packs and deposits page exist; only dev test top-ups add credits); paid analytics; vector tiles; freehand polygon tool; backups job.
+Paid analytics; vector tiles; freehand polygon tool; backups job.

@@ -30,5 +30,9 @@ services:
         sync: false
       - key: MAPOR_GOOGLE_CLIENT_SECRET
         sync: false
+      - key: MAPOR_PAYSTACK_SECRET_KEY
+        sync: false
+      - key: MAPOR_PUBLIC_URL
+        sync: false
       - key: MAPOR_CORS_ORIGINS
         sync: false
